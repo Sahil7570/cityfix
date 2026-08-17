@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Production Build Outputs
+client/dist/
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+!server/.env.example
+!client/.env.example
+
+# User Uploaded Files (preserve directory with .gitkeep)
+server/uploads/*
+!server/uploads/.gitkeep
+
+# System & Debug Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS System Files
+.DS_Store
+Thumbs.db
+
+# Local backup copies
+server - Copy/
+scripts - Copy/

@@ -1,0 +1,13 @@
+{
+  "name": "cityfix",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CityFix - Full-Stack Smart City Civic Issue Reporting & Management System",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "npm --prefix client run build",
+    "dev": "node scripts/dev.js",
+    "seed:admin": "npm --prefix server run seed"
+  }
+}
