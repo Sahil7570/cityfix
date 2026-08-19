@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import InteractiveMap from '../components/InteractiveMap';
 import CategoryIcon from '../components/CategoryIcon';
@@ -17,7 +17,8 @@ import {
   Crosshair,
   X,
   Save,
-  Loader2
+  Loader2,
+  Trash2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -54,6 +55,21 @@ export default function ComplaintDetailPage() {
     'Park damage',
     'Other'
   ];
+  
+  const navigate = useNavigate();
+
+  const handleDeleteClick = async () => {
+    if (window.confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+      try {
+        setLoading(true);
+        await API.delete(`/complaints/${id}`);
+        navigate('/');
+      } catch (err) {
+        alert(err.response?.data?.message || 'Failed to delete report.');
+        setLoading(false);
+      }
+    }
+  };
 
   useEffect(() => {
     fetchComplaint();
@@ -191,6 +207,7 @@ export default function ComplaintDetailPage() {
   } = complaint;
   const complaintOwnerId = complaint.createdBy?._id || complaint.createdBy;
   const canEdit = user && (user.role === 'committee' || String(complaintOwnerId) === String(user._id));
+  const canDelete = user && String(complaintOwnerId) === String(user._id);
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
@@ -265,6 +282,16 @@ export default function ComplaintDetailPage() {
             >
               <Edit3 className="w-4 h-4" />
               Edit Report (Image, Location, Details)
+            </button>
+          )}
+
+          {canDelete && (
+            <button
+              onClick={handleDeleteClick}
+              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-sm"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete Report
             </button>
           )}
         </div>

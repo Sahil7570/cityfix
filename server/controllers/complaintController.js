@@ -3,6 +3,8 @@ const Notification = require('../models/Notification');
 const User = require('../models/User');
 const memoryStore = require('../store/memoryStore');
 const mongoose = require('mongoose');
+const fs = require('fs');
+const path = require('path');
 
 // Helper function to create notification
 const createNotification = async (userId, message, complaintId) => {
@@ -564,5 +566,52 @@ exports.updateComplaint = async (req, res) => {
     return res.json(complaint);
   } catch (error) {
     res.status(500).json({ message: 'Failed to update complaint details', error: error.message });
+  }
+};
+
+// @desc Delete complaint
+// @route DELETE /api/complaints/:id
+exports.deleteComplaint = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
+
+    let complaint;
+
+    if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
+      complaint = await Complaint.findById(id);
+    } else {
+      complaint = memoryStore.complaints.find(c => c._id.toString() === id.toString());
+    }
+
+    if (!complaint) {
+      return res.status(404).json({ message: 'Complaint not found' });
+    }
+
+    const creatorId = complaint.createdBy && (complaint.createdBy._id || complaint.createdBy);
+    if (!creatorId || creatorId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'You can only delete a complaint you created' });
+    }
+
+    // Delete associated images if they exist
+    const imagesToDelete = [complaint.image, complaint.completionImage];
+    imagesToDelete.forEach(img => {
+      if (img && typeof img === 'string' && img.startsWith('/uploads/')) {
+        const imagePath = path.join(__dirname, '..', img);
+        fs.unlink(imagePath, (err) => {
+          if (err && err.code !== 'ENOENT') console.error('Error deleting image:', err);
+        });
+      }
+    });
+
+    if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
+      await Complaint.findByIdAndDelete(id);
+    } else {
+      memoryStore.complaints = memoryStore.complaints.filter(c => c._id.toString() !== id.toString());
+    }
+
+    return res.json({ message: 'Complaint deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to delete complaint', error: error.message });
   }
 };

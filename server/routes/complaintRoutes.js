@@ -12,7 +12,8 @@ const {
   assignWorker,
   updateWorkerProgress,
   closeComplaint,
-  updateComplaint
+  updateComplaint,
+  deleteComplaint
 } = require('../controllers/complaintController');
 
 router.get('/', attachUser, getComplaints);
@@ -22,6 +23,7 @@ router.post('/check-duplicate', protect, checkDuplicate);
 router.post('/', protect, upload.single('image'), createComplaint);
 router.put('/:id/support', protect, supportComplaint);
 router.put('/:id/edit', protect, upload.single('image'), updateComplaint);
+router.delete('/:id', protect, deleteComplaint);
 
 // Committee routes
 router.put('/:id/assign', protect, authorizeRoles('committee'), assignWorker);
