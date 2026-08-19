@@ -15,6 +15,7 @@ RUN npm run build
 
 # Install server production dependencies
 RUN cd server && npm ci --only=production
+COPY server/ ./server/
 
 # Production Runner Stage
 FROM node:18-alpine AS runner
