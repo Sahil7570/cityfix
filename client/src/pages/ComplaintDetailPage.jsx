@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import InteractiveMap from '../components/InteractiveMap';
-import CategoryIcon from '../components/CategoryIcon';
+import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
 import { getCurrentDeviceLocation, reverseGeocode } from '../services/locationService';
 import {
   MapPin,
@@ -18,13 +18,17 @@ import {
   X,
   Save,
   Loader2,
-  Trash2
+  Trash2,
+  ShieldAlert,
+  Clock,
+  Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function ComplaintDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,8 +59,6 @@ export default function ComplaintDetailPage() {
     'Park damage',
     'Other'
   ];
-  
-  const navigate = useNavigate();
 
   const handleDeleteClick = async () => {
     if (window.confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
@@ -175,16 +177,16 @@ export default function ComplaintDetailPage() {
   };
 
   if (loading) {
-    return <div className="py-20 text-center text-slate-500">Loading complaint detail...</div>;
+    return <div className="py-20 text-center text-slate-500 font-medium text-sm">Loading complaint details...</div>;
   }
 
   if (error || !complaint) {
     return (
       <div className="max-w-md mx-auto py-20 text-center space-y-4">
-        <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
-        <h2 className="text-xl font-bold text-slate-900">{error || 'Complaint Not Found'}</h2>
-        <Link to="/" className="inline-block px-4 py-2 bg-brand-600 text-white rounded-xl text-xs font-bold">
-          Return to Home
+        <AlertCircle className="w-10 h-10 text-red-500 mx-auto" />
+        <h2 className="text-lg font-bold text-slate-900">{error || 'Complaint Not Found'}</h2>
+        <Link to="/" className="inline-block px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-medium">
+          Return to Home Feed
         </Link>
       </div>
     );
@@ -194,6 +196,7 @@ export default function ComplaintDetailPage() {
     title,
     description,
     category,
+    severity = 'Moderate',
     image,
     status,
     reportCount,
@@ -205,183 +208,269 @@ export default function ComplaintDetailPage() {
     completionImage,
     remarks
   } = complaint;
+
   const complaintOwnerId = complaint.createdBy?._id || complaint.createdBy;
   const canEdit = user && (user.role === 'committee' || String(complaintOwnerId) === String(user._id));
   const canDelete = user && String(complaintOwnerId) === String(user._id);
 
+  // Status Stepper Steps
+  const steps = [
+    { label: 'Reported', active: true, done: true },
+    { label: 'Assigned', active: Boolean(assignedWorker || status === 'Assigned' || status === 'In Progress' || status === 'Completed' || status === 'Closed'), done: Boolean(assignedWorker || status === 'Assigned' || status === 'In Progress' || status === 'Completed' || status === 'Closed') },
+    { label: 'In Progress', active: status === 'In Progress' || status === 'Completed' || status === 'Closed', done: status === 'Completed' || status === 'Closed' },
+    { label: 'Resolved', active: status === 'Completed' || status === 'Closed', done: status === 'Completed' || status === 'Closed' }
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
-      {/* Back Button */}
-      <Link
-        to="/"
-        className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-slate-900 transition"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to All Complaints
-      </Link>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Breadcrumb & Navigation */}
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 transition"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to All Reports</span>
+        </Link>
+        <span className="text-[11px] text-slate-400 font-mono">
+          ID: {complaint._id}
+        </span>
+      </div>
 
-      {/* Main Header Card */}
-      <div className="bg-white rounded-3xl p-8 border border-slate-200 shadow-sm space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 rounded-full bg-slate-100 font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
-              <CategoryIcon category={category} className="w-4 h-4 text-brand-600" />
-              {category}
-            </span>
-            <span className="text-xs text-slate-400 font-medium">
-              ID: {complaint._id.substring(0, 10)}...
-            </span>
-          </div>
-
-          <span
-            className={`px-4 py-1.5 rounded-full font-extrabold text-xs shadow-sm ${
-              status === 'Completed' || status === 'Closed'
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                : status === 'In Progress'
-                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                : 'bg-red-100 text-red-800 border border-red-200'
-            }`}
-          >
-            {status}
-          </span>
-        </div>
-
-        <h1 className="text-3xl font-extrabold text-slate-900">{title}</h1>
-
-        <div className="flex flex-wrap items-center gap-6 text-xs text-slate-500 border-y border-slate-100 py-3">
-          <div className="flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-brand-600" />
-            <span className="font-semibold text-slate-800">{address || 'GPS Location'}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-slate-400" />
-            <span>Reported on {new Date(createdAt).toLocaleDateString()}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <ThumbsUp className="w-4 h-4 text-brand-600" />
-            <strong className="text-slate-900">{reportCount}</strong> Citizens Supported
-          </div>
-        </div>
-
-        <p className="text-slate-700 text-sm leading-relaxed">{description}</p>
-
-        {/* Action Buttons */}
-        <div className="pt-2 flex flex-wrap items-center gap-3">
-          <button
-            onClick={handleSupport}
-            className="px-5 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-extrabold text-xs rounded-xl transition flex items-center gap-2 border border-brand-200"
-          >
-            <ThumbsUp className="w-4 h-4" />
-            Support This Civic Report (+1)
-          </button>
-
-          {canEdit && (
-            <button
-              onClick={handleOpenEditModal}
-              className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-sm"
-            >
-              <Edit3 className="w-4 h-4" />
-              Edit Report (Image, Location, Details)
-            </button>
-          )}
-
-          {canDelete && (
-            <button
-              onClick={handleDeleteClick}
-              className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-sm"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete Report
-            </button>
-          )}
+      {/* Resolution Status Stepper Bar */}
+      <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+        <div className="flex items-center justify-between max-w-2xl mx-auto relative">
+          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 -translate-y-1/2 z-0 hidden sm:block"></div>
+          {steps.map((step, idx) => (
+            <div key={idx} className="relative z-10 flex flex-col items-center gap-1.5 bg-white px-2">
+              <div
+                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition ${
+                  step.done
+                    ? 'bg-emerald-600 text-white'
+                    : step.active
+                    ? 'bg-sky-600 text-white'
+                    : 'bg-slate-100 text-slate-400 border border-slate-200'
+                }`}
+              >
+                {step.done ? <Check className="w-4 h-4 stroke-[3]" /> : idx + 1}
+              </div>
+              <span className={`text-[11px] font-medium ${step.active ? 'text-slate-900 font-semibold' : 'text-slate-400'}`}>
+                {step.label}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Image Comparison: Original Issue Photo vs Completion Photo */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-500" />
-            Original Reported Photo Evidence
-          </h3>
-          {image ? (
-            <img src={image} alt="Original Issue" className="w-full h-64 object-cover rounded-2xl border border-slate-100" />
-          ) : (
-            <div className="w-full h-64 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 text-xs font-semibold">
-              No Photo Uploaded
+      {/* 2-Column Main View */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* Left 8 Cols: Issue Details, Photos, Logs, Actions */}
+        <div className="lg:col-span-8 space-y-6">
+          
+          {/* Main Info Card */}
+          <div className="bg-white rounded-xl p-6 sm:p-7 border border-slate-200 shadow-xs space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className={`px-2.5 py-1 rounded-md border text-xs font-medium flex items-center gap-1 ${CATEGORY_COLORS[category] || 'bg-slate-50 text-slate-800 border-slate-200'}`}>
+                  <CategoryIcon category={category} className="w-3.5 h-3.5" />
+                  <span>{category}</span>
+                </span>
+                <span className="px-2.5 py-1 rounded-md border text-xs font-medium bg-slate-50 text-slate-700 border-slate-200">
+                  {severity} Priority
+                </span>
+              </div>
+
+              <span
+                className={`px-3 py-1 rounded-md text-xs font-semibold border ${
+                  status === 'Completed' || status === 'Closed'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : status === 'In Progress' || status === 'Assigned'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-red-50 text-red-800 border-red-200'
+                }`}
+              >
+                {status}
+              </span>
+            </div>
+
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
+              {title}
+            </h1>
+
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500 border-y border-slate-100 py-3">
+              <div className="flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-slate-400 mt-0.5 flex-shrink-0" />
+                <span className="text-slate-700 font-medium">{address || 'GPS Coordinates'}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                <span>Reported on {new Date(createdAt).toLocaleDateString()}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <ThumbsUp className="w-3.5 h-3.5 text-sky-600" />
+                <span><strong className="text-slate-900 font-semibold">{reportCount}</strong> {reportCount === 1 ? 'supporter' : 'supporters'}</span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">Report Description</h3>
+              <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-wrap">{description}</p>
+            </div>
+
+            {/* Actions Bar */}
+            <div className="pt-2 flex flex-wrap items-center gap-2.5">
+              <button
+                onClick={handleSupport}
+                className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs rounded-lg transition flex items-center gap-1.5 shadow-xs"
+              >
+                <ThumbsUp className="w-3.5 h-3.5" />
+                <span>Support Report (+1)</span>
+              </button>
+
+              {canEdit && (
+                <button
+                  onClick={handleOpenEditModal}
+                  className="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition flex items-center gap-1.5 shadow-xs"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Report</span>
+                </button>
+              )}
+
+              {canDelete && (
+                <button
+                  onClick={handleDeleteClick}
+                  className="px-4 py-2 bg-white hover:bg-red-50 text-red-700 border border-red-200 font-medium text-xs rounded-lg transition flex items-center gap-1.5 shadow-xs ml-auto"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Photo Comparison: Initial Issue Photo vs Repair Completion Proof */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+                  <span>Reported Defect Photo</span>
+                </h3>
+              </div>
+              {image ? (
+                <img src={image} alt="Reported Issue" className="w-full h-52 object-cover rounded-lg border border-slate-100" />
+              ) : (
+                <div className="w-full h-52 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400 text-xs font-medium border border-slate-100">
+                  No initial photo uploaded
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Repair Completion Proof</span>
+                </h3>
+                {completionImage && (
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    Verified Proof
+                  </span>
+                )}
+              </div>
+              {completionImage ? (
+                <img src={completionImage} alt="Completion Proof" className="w-full h-52 object-cover rounded-lg border border-slate-100" />
+              ) : (
+                <div className="w-full h-52 bg-slate-50 rounded-lg flex flex-col items-center justify-center text-slate-400 text-xs font-medium text-center p-4 border border-slate-100 gap-1">
+                  <Clock className="w-5 h-5 text-slate-300" />
+                  <span>Pending repair completion photo from assigned worker crew</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Worker Field Remarks Log */}
+          {remarks && (
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-2">
+              <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-slate-500">
+                Worker Field Remarks
+              </h3>
+              <p className="text-slate-800 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200 italic">
+                "{remarks}"
+              </p>
             </div>
           )}
         </div>
 
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            Repair Completion Proof Photo
-          </h3>
-          {completionImage ? (
-            <img src={completionImage} alt="Completion Proof" className="w-full h-64 object-cover rounded-2xl border border-slate-100" />
-          ) : (
-            <div className="w-full h-64 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-400 text-xs font-medium text-center px-4">
-              Pending repair completion photo from assigned worker crew
+        {/* Right 4 Cols: Location Map & Municipal Assignment Details */}
+        <div className="lg:col-span-4 space-y-6">
+          
+          {/* Location Map Card */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-slate-500">
+              Location Map
+            </h3>
+            <div className="rounded-lg overflow-hidden border border-slate-200 shadow-2xs">
+              <InteractiveMap
+                center={[latitude, longitude]}
+                zoom={15}
+                complaints={[complaint]}
+                height="220px"
+                showSearch={false}
+              />
             </div>
-          )}
-        </div>
-      </div>
+            <div className="pt-2 text-xs text-slate-600 space-y-1">
+              <p className="font-medium text-slate-800">{address || 'GPS Coordinates'}</p>
+              <p className="text-[11px] text-slate-400 font-mono">
+                {latitude.toFixed(5)}, {longitude.toFixed(5)}
+              </p>
+            </div>
+          </div>
 
-      {/* Remarks & Worker Details */}
-      {(assignedWorker || remarks) && (
-        <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <h3 className="font-extrabold text-slate-900 text-base">Assignment & Field Work Logs</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            {assignedWorker && (
-              <div className="p-4 bg-blue-50/70 rounded-2xl border border-blue-100 space-y-1">
-                <span className="font-bold text-blue-800 uppercase text-[10px]">Assigned Worker Team</span>
-                <p className="font-extrabold text-slate-900 text-sm">{assignedWorker.name}</p>
-                <p className="text-slate-600">{assignedWorker.email}</p>
+          {/* Municipal Staffing Info */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+            <h3 className="font-semibold text-slate-900 text-xs uppercase tracking-wider text-slate-500">
+              Municipal Assignment
+            </h3>
+            {assignedWorker ? (
+              <div className="p-3 bg-indigo-50/70 rounded-lg border border-indigo-100 space-y-1">
+                <span className="text-[10px] font-semibold text-indigo-800 uppercase">Assigned Field Crew</span>
+                <p className="font-semibold text-slate-900 text-xs">{assignedWorker.name}</p>
+                <p className="text-[11px] text-slate-500">{assignedWorker.email}</p>
               </div>
-            )}
-            {remarks && (
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-1">
-                <span className="font-bold text-slate-700 uppercase text-[10px]">Worker Field Remarks</span>
-                <p className="text-slate-800 font-medium">"{remarks}"</p>
+            ) : (
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-500 text-center">
+                Pending assignment by municipal committee
               </div>
             )}
           </div>
         </div>
-      )}
 
-      {/* GPS Map View */}
-      <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-        <h3 className="font-extrabold text-slate-900 text-base">Location GPS Coordinates</h3>
-        <InteractiveMap
-          center={[latitude, longitude]}
-          zoom={15}
-          complaints={[complaint]}
-          height="320px"
-        />
       </div>
 
       {/* EDIT COMPLAINT MODAL */}
       {editModalOpen && (
-        <div className="fixed inset-0 z-[1000] overflow-y-auto bg-slate-900/60 p-4 backdrop-blur-sm sm:p-6">
-          <div className="mx-auto my-4 w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl sm:my-8 max-h-[calc(100dvh-2rem)] overflow-y-auto">
+        <div className="fixed inset-0 z-[1000] overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-xs flex items-center justify-center">
+          <div className="mx-auto w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xl space-y-5 max-h-[calc(100dvh-3rem)] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                <Edit3 className="w-5 h-5 text-brand-600" />
-                Edit Complaint Details & Image
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-sky-600" />
+                <span>Edit Report Details & Location</span>
               </h3>
               <button
                 onClick={() => setEditModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-md transition"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="space-y-5">
+            <form onSubmit={handleSaveEdit} className="space-y-4">
               {/* Category Picker */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-2">Category</label>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Category</label>
                 <div className="grid grid-cols-3 gap-2">
                   {categories.map((cat) => {
                     const isSelected = editCategory === cat;
@@ -390,13 +479,13 @@ export default function ComplaintDetailPage() {
                         key={cat}
                         type="button"
                         onClick={() => setEditCategory(cat)}
-                        className={`p-2 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 text-left ${
+                        className={`p-2 rounded-lg border text-xs transition flex items-center gap-1.5 text-left ${
                           isSelected
-                            ? 'bg-brand-600 border-brand-600 text-white shadow-sm'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-slate-900 border-slate-900 text-white font-medium shadow-xs'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                         }`}
                       >
-                        <CategoryIcon category={cat} className={`w-4 h-4 ${isSelected ? 'text-white' : 'text-brand-600'}`} />
+                        <CategoryIcon category={cat} className={`w-3.5 h-3.5 ${isSelected ? 'text-white' : 'text-slate-600'}`} />
                         <span className="truncate">{cat}</span>
                       </button>
                     );
@@ -406,31 +495,31 @@ export default function ComplaintDetailPage() {
 
               {/* Title & Description */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Issue Title</label>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Issue Title</label>
                 <input
                   type="text"
                   required
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-sky-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Detailed Description</label>
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Detailed Description</label>
                 <textarea
                   rows={3}
                   required
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-sky-600 focus:outline-none"
                 />
               </div>
 
               {/* Image Editor */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Update Uploaded Image</label>
-                <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 text-center hover:border-brand-500 transition cursor-pointer bg-slate-50 relative">
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Replace Uploaded Image</label>
+                <div className="border-2 border-dashed border-slate-200 rounded-lg p-3 text-center hover:border-slate-400 transition cursor-pointer bg-slate-50 relative">
                   <input
                     type="file"
                     accept="image/*"
@@ -439,34 +528,34 @@ export default function ComplaintDetailPage() {
                   />
                   {editImagePreview ? (
                     <div>
-                      <img src={editImagePreview} alt="Preview" className="w-full h-40 object-cover rounded-xl" />
-                      <p className="text-xs text-brand-600 font-bold mt-2">Click to replace image</p>
+                      <img src={editImagePreview} alt="Preview" className="w-full h-36 object-cover rounded-md" />
+                      <p className="text-xs text-sky-700 font-medium mt-1.5">Click to replace image</p>
                     </div>
                   ) : (
-                    <div className="py-4 space-y-1">
-                      <Camera className="w-6 h-6 text-brand-600 mx-auto" />
-                      <p className="text-xs font-bold text-slate-700">Click to upload new replacement photo</p>
+                    <div className="py-3 space-y-1">
+                      <Camera className="w-5 h-5 text-slate-500 mx-auto" />
+                      <p className="text-xs font-semibold text-slate-700">Upload replacement photo</p>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Location Editor */}
-              <div className="space-y-3 border-t border-slate-100 pt-3">
+              <div className="space-y-2.5 border-t border-slate-100 pt-3">
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-slate-700 uppercase">Update Location & Address</label>
+                  <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">Update Location & Pin</label>
                   <button
                     type="button"
                     onClick={handleDetectLocation}
                     disabled={detectingGps}
-                    className="px-3 py-1.5 bg-brand-50 text-brand-700 rounded-xl text-xs font-bold hover:bg-brand-100 flex items-center gap-1"
+                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md text-xs font-medium flex items-center gap-1"
                   >
                     {detectingGps ? (
-                      <Loader2 className="w-3.5 h-3.5 text-brand-600 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin" />
                     ) : (
-                      <Crosshair className="w-3.5 h-3.5" />
+                      <Crosshair className="w-3.5 h-3.5 text-sky-600" />
                     )}
-                    {detectingGps ? 'Detecting GPS...' : 'Use GPS'}
+                    <span>{detectingGps ? 'Locating...' : 'Use GPS'}</span>
                   </button>
                 </div>
 
@@ -475,35 +564,37 @@ export default function ComplaintDetailPage() {
                   value={editAddress}
                   onChange={(e) => setEditAddress(e.target.value)}
                   placeholder="Street / Landmark Address"
-                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-sky-600 focus:outline-none"
                 />
 
-                <InteractiveMap
-                  center={[editLat, editLng]}
-                  zoom={editZoom}
-                  interactiveSelection={true}
-                  selectedLocation={{ lat: editLat, lng: editLng }}
-                  onLocationSelect={handleMapSelect}
-                  height="220px"
-                />
+                <div className="rounded-lg overflow-hidden border border-slate-200">
+                  <InteractiveMap
+                    center={[editLat, editLng]}
+                    zoom={editZoom}
+                    interactiveSelection={true}
+                    selectedLocation={{ lat: editLat, lng: editLng }}
+                    onLocationSelect={handleMapSelect}
+                    height="200px"
+                  />
+                </div>
               </div>
 
               {/* Save Buttons */}
-              <div className="flex items-center gap-3 pt-2">
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditModalOpen(false)}
-                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition"
+                  className="flex-1 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-xs rounded-lg transition"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5"
                 >
                   <Save className="w-4 h-4" />
-                  {savingEdit ? 'Saving Changes...' : 'Save Updated Report'}
+                  <span>{savingEdit ? 'Saving Changes...' : 'Save Updated Report'}</span>
                 </button>
               </div>
             </form>

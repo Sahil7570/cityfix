@@ -34,28 +34,29 @@ export default function PostLoginLocationModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-white w-full max-w-md rounded-3xl p-6 border border-slate-200 shadow-2xl space-y-5 relative">
+    <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+      <div className="bg-white w-full max-w-md rounded-xl p-6 border border-slate-200 shadow-xl space-y-5 relative">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+          className="absolute top-4 right-4 p-1 text-slate-400 hover:text-slate-700 rounded-md transition"
+          aria-label="Close location prompt"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center mx-auto">
-            <MapPin className="w-6 h-6" />
+        <div className="text-center space-y-1.5">
+          <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center mx-auto">
+            <MapPin className="w-5 h-5" />
           </div>
-          <h3 className="text-xl font-extrabold text-slate-900">Set Your Map Location</h3>
+          <h3 className="text-lg font-bold text-slate-900">Set Your Local City Area</h3>
           <p className="text-xs text-slate-500 max-w-xs mx-auto">
-            CityFix needs your location to center your live city map and alert local municipal authorities automatically.
+            Set your neighborhood to view relevant local complaints and center your live map automatically.
           </p>
         </div>
 
         {successMsg ? (
-          <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-lg text-xs font-semibold flex items-center justify-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>{successMsg}</span>
           </div>
         ) : (
@@ -64,7 +65,7 @@ export default function PostLoginLocationModal({ isOpen, onClose }) {
               type="button"
               onClick={handleUseGps}
               disabled={loading}
-              className="w-full py-3.5 bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm rounded-2xl shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-medium text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
@@ -74,26 +75,26 @@ export default function PostLoginLocationModal({ isOpen, onClose }) {
               ) : (
                 <>
                   <Crosshair className="w-4 h-4" />
-                  <span>Use My Current Location (GPS)</span>
+                  <span>Use Device GPS Location</span>
                 </>
               )}
             </button>
 
             <div className="relative flex py-1 items-center">
               <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase">Or search city/area</span>
+              <span className="flex-shrink mx-3 text-[11px] font-medium text-slate-400 uppercase">Or search city/area</span>
               <div className="flex-grow border-t border-slate-200"></div>
             </div>
 
             <LocationSearchInput
               onSelectLocation={handleSelectSearchLocation}
-              placeholder="Search city, street or neighborhood..."
+              placeholder="Search street, area or landmark..."
             />
 
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-2.5 text-xs text-slate-500 hover:text-slate-800 font-semibold"
+              className="w-full py-2 text-xs text-slate-500 hover:text-slate-800 font-medium transition"
             >
               Skip for now (Use Default City Center)
             </button>

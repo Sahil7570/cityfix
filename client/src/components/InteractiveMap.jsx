@@ -6,31 +6,29 @@ import { MapPin, ThumbsUp, Calendar, UserCheck, Crosshair, Loader2 } from 'lucid
 import CategoryIcon, { getCategorySvgPath } from './CategoryIcon';
 import { getCurrentDeviceLocation } from '../services/locationService';
 import LocationSearchInput from './LocationSearchInput';
+import { useAuth } from '../context/AuthContext';
 
 // Custom Leaflet Marker featuring status-colored pin + category icon logo
 const createCustomIcon = (status, category = 'Other') => {
-  let pinColor = '#ef4444'; // Reported / Assigned (Red)
+  let pinColor = '#dc2626'; // Reported / Assigned (Red)
 
-  if (status === 'In Progress') {
-    pinColor = '#f59e0b'; // In Progress (Amber/Yellow)
+  if (status === 'In Progress' || status === 'Assigned') {
+    pinColor = '#d97706'; // In Progress (Amber)
   } else if (status === 'Completed' || status === 'Closed') {
-    pinColor = '#22c55e'; // Completed / Closed (Green)
+    pinColor = '#16a34a'; // Completed / Closed (Green)
   }
 
   const innerSvgPath = getCategorySvgPath(category);
 
   // SVG Pin teardrop container with centered category icon logo
   const svgMarkerHtml = `
-    <div style="position: relative; width: 44px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));">
-      <svg width="44" height="52" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <!-- Teardrop Pin Body -->
-        <path d="M22 0C9.84974 0 0 9.84974 0 22C0 36 22 52 22 52C22 52 44 36 44 22C44 9.84974 34.1503 0 22 0Z" fill="${pinColor}" stroke="#ffffff" stroke-width="2"/>
-        <!-- Inner White Circle for Icon Logo -->
+    <div style="position: relative; width: 38px; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; filter: drop-shadow(0 2px 4px rgba(15,23,42,0.25)); cursor: pointer;">
+      <svg width="38" height="46" viewBox="0 0 44 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22 0C9.84974 0 0 9.84974 0 22C0 36 22 52 22 52C22 52 44 36 44 22C44 9.84974 34.1503 0 22 0Z" fill="${pinColor}" stroke="#ffffff" stroke-width="2.5"/>
         <circle cx="22" cy="20" r="14" fill="#ffffff"/>
       </svg>
-      <!-- Category Icon inside white circle -->
-      <div style="position: absolute; top: 8px; left: 10px; width: 24px; height: 24px; color: ${pinColor}; display: flex; align-items: center; justify-content: center;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <div style="position: absolute; top: 7px; left: 8px; width: 22px; height: 22px; color: ${pinColor}; display: flex; align-items: center; justify-content: center;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           ${innerSvgPath}
         </svg>
       </div>
@@ -40,9 +38,9 @@ const createCustomIcon = (status, category = 'Other') => {
   return L.divIcon({
     html: svgMarkerHtml,
     className: 'custom-category-marker',
-    iconSize: [44, 52],
-    iconAnchor: [22, 52],
-    popupAnchor: [0, -48]
+    iconSize: [38, 46],
+    iconAnchor: [19, 46],
+    popupAnchor: [0, -42]
   });
 };
 
@@ -65,15 +63,13 @@ function RecenterMap({ center, zoom }) {
       map.invalidateSize();
       map.flyTo(center, zoom || 15, {
         animate: true,
-        duration: 1.2
+        duration: 1.0
       });
     }
   }, [map, center[0], center[1], zoom]);
 
   return null;
 }
-
-import { useAuth } from '../context/AuthContext';
 
 export default function InteractiveMap({
   complaints = [],
@@ -110,7 +106,7 @@ export default function InteractiveMap({
   };
 
   return (
-    <div style={{ height }} className="w-full rounded-2xl overflow-hidden border border-slate-200 shadow-sm relative">
+    <div style={{ height }} className="w-full rounded-xl overflow-hidden border border-slate-200 shadow-xs relative bg-slate-100">
       <MapContainer
         center={currentCenter}
         zoom={currentZoom}
@@ -119,15 +115,15 @@ export default function InteractiveMap({
       >
         <RecenterMap center={currentCenter} zoom={currentZoom} />
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
         {showSearch && (
-          <div className="absolute top-3 left-3 z-[400] w-56 sm:w-72">
+          <div className="absolute top-3 left-3 z-[400] w-60 sm:w-72">
             <LocationSearchInput
               onSelectLocation={handleSearchSelect}
-              placeholder="Search location or city..."
+              placeholder="Search street, area or landmark..."
             />
           </div>
         )}
@@ -155,13 +151,13 @@ export default function InteractiveMap({
               }
             }}
             disabled={mapLocating}
-            title="Use My Current GPS Location"
-            className="absolute top-3 right-3 z-[400] bg-white hover:bg-slate-50 text-slate-800 px-3 py-2 rounded-xl shadow-lg border border-slate-200 transition flex items-center gap-1.5 text-xs font-bold"
+            title="Use current GPS Location"
+            className="absolute top-3 right-3 z-[400] bg-white hover:bg-slate-50 text-slate-800 px-3 py-2 rounded-lg shadow-sm border border-slate-300 transition flex items-center gap-1.5 text-xs font-medium"
           >
             {mapLocating ? (
-              <Loader2 className="w-4 h-4 text-brand-600 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-sky-600 animate-spin" />
             ) : (
-              <Crosshair className="w-4 h-4 text-brand-600" />
+              <Crosshair className="w-3.5 h-3.5 text-sky-600" />
             )}
             <span>Locate Me</span>
           </button>
@@ -173,9 +169,9 @@ export default function InteractiveMap({
             icon={createCustomIcon('Reported', 'Other')}
           >
             <Popup>
-              <div className="p-1 font-sans">
-                <p className="font-semibold text-slate-800 text-sm">Selected Location</p>
-                <p className="text-xs text-slate-500">This point will be used for the report location.</p>
+              <div className="p-3 font-sans">
+                <p className="font-semibold text-slate-900 text-xs">Selected Location</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">This exact position will be saved for your report.</p>
               </div>
             </Popup>
           </Marker>
@@ -186,69 +182,61 @@ export default function InteractiveMap({
           const lng = Number(c.longitude);
           if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) return null;
 
-          // Generate category-specific icon logo inside status-colored pin
           const icon = createCustomIcon(c.status, c.category);
           const formattedDate = c.createdAt ? new Date(c.createdAt).toLocaleDateString() : 'Recent';
           const markerKey = c._id || `cmp_marker_${index}_${lat}_${lng}`;
 
           return (
             <Marker key={markerKey} position={[lat, lng]} icon={icon}>
-              <Popup maxWidth={300} minWidth={240}>
-                <div className="p-1 font-sans space-y-2">
+              <Popup maxWidth={280} minWidth={240}>
+                <div className="p-3 font-sans space-y-2">
                   {c.image && (
                     <img
                       src={c.image}
                       alt={c.title}
-                      className="w-full h-28 object-cover rounded-lg mb-2"
+                      className="w-full h-28 object-cover rounded-md mb-2 border border-slate-200"
                     />
                   )}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase flex items-center gap-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 flex items-center gap-1">
                       <CategoryIcon category={c.category} className="w-3 h-3 text-slate-600" />
-                      {c.category}
+                      <span>{c.category}</span>
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded ${
                         c.status === 'Completed' || c.status === 'Closed'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : c.status === 'In Progress'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-red-100 text-red-800'
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          : c.status === 'In Progress' || c.status === 'Assigned'
+                          ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                          : 'bg-red-50 text-red-800 border border-red-200'
                       }`}
                     >
                       {c.status}
                     </span>
                   </div>
 
-                  <h4 className="font-bold text-slate-900 text-sm leading-snug line-clamp-1">{c.title}</h4>
-                  <p className="text-xs text-slate-600 line-clamp-2">{c.description}</p>
+                  <h4 className="font-semibold text-slate-900 text-xs leading-snug line-clamp-2">{c.title}</h4>
 
-                  <div className="pt-2 border-t border-slate-100 flex flex-col gap-1 text-[11px] text-slate-500">
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-slate-400" />
+                  <div className="pt-2 border-t border-slate-100 space-y-1 text-[11px] text-slate-500">
+                    <div className="flex items-start gap-1">
+                      <MapPin className="w-3 h-3 text-slate-400 mt-0.5 flex-shrink-0" />
                       <span className="truncate">{c.address || 'GPS Location'}</span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1">
-                        <ThumbsUp className="w-3 h-3 text-brand-600" />
-                        <strong>{c.reportCount || 1}</strong> Citizens Supported
+                    <div className="flex items-center justify-between pt-0.5">
+                      <span className="flex items-center gap-1 text-slate-700 font-medium">
+                        <ThumbsUp className="w-3 h-3 text-sky-600" />
+                        <span>{c.reportCount || 1} supported</span>
                       </span>
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-slate-400" />
-                        {formattedDate}
+                      <span className="flex items-center gap-1 text-slate-400">
+                        <Calendar className="w-3 h-3" />
+                        <span>{formattedDate}</span>
                       </span>
                     </div>
-                    {c.assignedWorker && (
-                      <div className="flex items-center gap-1 text-slate-700 font-semibold pt-1">
-                        <UserCheck className="w-3 h-3 text-blue-600" />
-                        Assigned to: {c.assignedWorker.name || 'Repair Worker'}
-                      </div>
-                    )}
                   </div>
 
                   <Link
                     to={`/complaint/${c._id}`}
-                    className="block w-full text-center mt-2 py-1.5 bg-slate-900 text-white rounded text-xs font-semibold hover:bg-slate-800 transition"
+                    className="block w-full text-center mt-2 py-1.5 bg-slate-900 text-white rounded-md text-xs font-medium hover:bg-slate-800 transition"
                   >
                     View Details
                   </Link>
@@ -260,15 +248,15 @@ export default function InteractiveMap({
       </MapContainer>
 
       {/* Legend Badge */}
-      <div className="absolute bottom-4 left-4 z-[400] bg-white/95 backdrop-blur-md px-3 py-2 rounded-xl shadow-md border border-slate-200 flex items-center gap-4 text-xs font-semibold text-slate-700">
+      <div className="absolute bottom-3 left-3 z-[400] bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-lg shadow-sm border border-slate-200 flex items-center gap-3 text-xs font-medium text-slate-700">
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span> Reported
+          <span className="w-2 h-2 rounded-full bg-red-600"></span> Reported
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span> In Progress
+          <span className="w-2 h-2 rounded-full bg-amber-500"></span> In Progress
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Completed
+          <span className="w-2 h-2 rounded-full bg-emerald-600"></span> Resolved
         </span>
       </div>
     </div>
