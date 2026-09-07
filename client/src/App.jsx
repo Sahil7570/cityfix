@@ -17,8 +17,9 @@ import NotFoundPage from './pages/NotFoundPage';
 import InteractiveMap from './components/InteractiveMap';
 import API from './services/api';
 
-import { MapPin, Loader2, PlusCircle, ArrowLeft } from 'lucide-react';
+import { Loader2, PlusCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import PostLoginLocationModal from './components/PostLoginLocationModal';
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { user, loading } = useAuth();
@@ -93,8 +94,6 @@ function FullMapPage() {
     </div>
   );
 }
-
-import PostLoginLocationModal from './components/PostLoginLocationModal';
 
 function AppContent() {
   const { showLocationModal, setShowLocationModal } = useAuth();

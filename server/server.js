@@ -9,36 +9,35 @@ dotenv.config();
 
 const app = express();
 
-// Connect Database
+// Initialize Database Connection
 connectDB();
 
-// CORS configuration
-const corsOptions = {
+// CORS Settings
+app.use(cors({
   origin: process.env.CLIENT_URL || '*',
   credentials: true
-};
-app.use(cors(corsOptions));
+}));
 
-// Middleware
+// Request Body Parsing
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static uploaded files
+// Static directory for uploaded complaint photos
 const uploadsPath = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadsPath)) {
   fs.mkdirSync(uploadsPath, { recursive: true });
 }
 app.use('/uploads', express.static(uploadsPath));
 
-const { authLimiter, aiLimiter } = require('./middleware/rateLimiter');
+// Rate Limiter Middleware
+const { authLimiter } = require('./middleware/rateLimiter');
 
-// API Routes with Rate Limiting
+// API Routes
 app.use('/api/auth', authLimiter, require('./routes/authRoutes'));
-app.use('/api/complaints/analyze-photo', aiLimiter);
 app.use('/api/complaints', require('./routes/complaintRoutes'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
 
-// Health check endpoint
+// Server Health Check
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -48,7 +47,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Production Static SPA Serving (Unified single-port deployment)
+// Serve frontend build in production
 const clientDistPath = path.join(__dirname, '../client/dist');
 if (fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath));
@@ -58,9 +57,9 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
-// Global Error Handler Middleware
+// Global Error Handler
 app.use((err, req, res, next) => {
-  console.error('Unhandled server error:', err);
+  console.error('Server error:', err);
   const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
   res.status(statusCode).json({
     message: err.message || 'Internal Server Error',
@@ -71,5 +70,6 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
-  console.log(`CityFix Production-Ready Server running on port ${PORT} [Env: ${process.env.NODE_ENV || 'development'}]`);
+  console.log(`CityFix server running on port ${PORT}`);
 });
+

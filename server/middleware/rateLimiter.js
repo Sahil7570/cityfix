@@ -11,17 +11,6 @@ const authLimiter = rateLimit({
   }
 });
 
-// Rate limiter for AI Vision photo analysis endpoint
-const aiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 40, // 40 AI analysis requests per 15 minutes
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    message: 'AI Vision analysis rate limit reached. Please wait a few minutes before analyzing more photos.'
-  }
-});
-
 // General API rate limiter for standard endpoints
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -35,6 +24,6 @@ const apiLimiter = rateLimit({
 
 module.exports = {
   authLimiter,
-  aiLimiter,
   apiLimiter
 };
+

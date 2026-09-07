@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, ShieldCheck, MapPin, CheckCircle } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function Footer() {

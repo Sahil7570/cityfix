@@ -1,27 +1,29 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const { getMemoryUserById } = require('../store/memoryStore');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'cityfix_secret_key_2026';
 
-const protect = async (req, res, next) => {
-  let token;
+// Helper to find user from MongoDB or in-memory fallback
+async function findUserById(id) {
+  const isDbConnected = User.db && User.db.readyState === 1;
+  if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
+    return await User.findById(id).select('-password');
+  }
+  return getMemoryUserById(id);
+}
 
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+// Middleware to protect private routes
+const protect = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (authHeader && authHeader.startsWith('Bearer ')) {
     try {
-      token = req.headers.authorization.split(' ')[1];
+      const token = authHeader.split(' ')[1];
       const decoded = jwt.verify(token, JWT_SECRET);
 
-      // Check if DB is connected and id is valid ObjectId
-      const mongoose = require('mongoose');
-      const isDbConnected = User.db && User.db.readyState === 1;
-
-      if (isDbConnected && mongoose.Types.ObjectId.isValid(decoded.id)) {
-        req.user = await User.findById(decoded.id).select('-password');
-      } else {
-        // Fallback user from memory store if DB is offline or ID is memory-based
-        const { getMemoryUserById } = require('../store/memoryStore');
-        req.user = getMemoryUserById(decoded.id);
-      }
+      req.user = await findUserById(decoded.id);
 
       if (!req.user) {
         return res.status(401).json({ message: 'User not found or unauthenticated' });
@@ -34,35 +36,26 @@ const protect = async (req, res, next) => {
     }
   }
 
-  if (!token) {
-    return res.status(401).json({ message: 'Not authorized, no token' });
-  }
+  return res.status(401).json({ message: 'Not authorized, no token' });
 };
 
-// Public endpoints can use this to personalize results when a valid token is present
-// without blocking guests from viewing the public complaint feed.
+// Optional user attachment for public routes
 const attachUser = async (req, res, next) => {
-  const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return next();
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return next();
 
   try {
-    const decoded = jwt.verify(header.split(' ')[1], JWT_SECRET);
-    const mongoose = require('mongoose');
-    const isDbConnected = User.db && User.db.readyState === 1;
-
-    if (isDbConnected && mongoose.Types.ObjectId.isValid(decoded.id)) {
-      req.user = await User.findById(decoded.id).select('-password');
-    } else {
-      const { getMemoryUserById } = require('../store/memoryStore');
-      req.user = getMemoryUserById(decoded.id);
-    }
+    const token = authHeader.split(' ')[1];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.user = await findUserById(decoded.id);
   } catch (error) {
-    // The feed remains public; protected routes still enforce authentication via protect.
+    // Keep route public even if token is invalid
   }
 
   next();
 };
 
+// Role-based access control
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
@@ -75,3 +68,4 @@ const authorizeRoles = (...roles) => {
 };
 
 module.exports = { protect, attachUser, authorizeRoles, JWT_SECRET };
+

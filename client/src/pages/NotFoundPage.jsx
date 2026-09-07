@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, Home, MapPin, PlusCircle, ArrowLeft } from 'lucide-react';
+import { Building2, Home, MapPin } from 'lucide-react';
 
 export default function NotFoundPage() {
   return (

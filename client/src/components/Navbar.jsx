@@ -5,7 +5,6 @@ import {
   MapPin,
   Bell,
   LogOut,
-  User,
   Plus,
   ShieldCheck,
   Briefcase,

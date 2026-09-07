@@ -8,7 +8,6 @@ import {
   MapPin,
   ThumbsUp,
   Calendar,
-  UserCheck,
   CheckCircle2,
   AlertCircle,
   ArrowLeft,
@@ -19,7 +18,6 @@ import {
   Save,
   Loader2,
   Trash2,
-  ShieldAlert,
   Clock,
   Check
 } from 'lucide-react';

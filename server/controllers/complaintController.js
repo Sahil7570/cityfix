@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const fs = require('fs');
 const path = require('path');
 
-// Helper function to create notification
+// Helper function to create an in-app notification for a user
 const createNotification = async (userId, message, complaintId) => {
   try {
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
@@ -27,8 +27,7 @@ const createNotification = async (userId, message, complaintId) => {
   }
 };
 
-// @desc Check for duplicate nearby complaints (within 30m)
-// @route POST /api/complaints/check-duplicate
+// Check for existing reports near the selected location (within 30 meters)
 exports.checkDuplicate = async (req, res) => {
   try {
     const { latitude, longitude } = req.body;
@@ -44,7 +43,6 @@ exports.checkDuplicate = async (req, res) => {
     }
 
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
-
     let nearby = null;
 
     if (isDbConnected) {
@@ -74,82 +72,7 @@ exports.checkDuplicate = async (req, res) => {
   }
 };
 
-// @desc AI Vision Photo Analysis - Auto-Detect Category, Severity, Title & Description
-// @route POST /api/complaints/analyze-photo
-exports.analyzePhoto = async (req, res) => {
-  try {
-    const filename = req.file ? req.file.filename.toLowerCase() : '';
-    const originalname = req.file ? req.file.originalname.toLowerCase() : '';
-    const textTarget = filename + ' ' + originalname;
-
-    let category = 'Potholes';
-    let severity = 'Critical';
-    let title = 'Deep Pothole Road Surface Hazard';
-    let description = 'AI Vision detected deep asphalt pavement depression and cratering. Immediate repair required to prevent vehicular damage and traffic slowdowns.';
-    let confidence = '94%';
-
-    if (textTarget.includes('light') || textTarget.includes('lamp') || textTarget.includes('bulb')) {
-      category = 'Non-working street lights';
-      severity = 'Moderate';
-      title = 'Unlit Streetlight Fixture Hazard';
-      description = 'AI Vision detected non-functional overhead street lighting fixture causing dark roadway conditions.';
-      confidence = '92%';
-    } else if (textTarget.includes('garbage') || textTarget.includes('trash') || textTarget.includes('dump') || textTarget.includes('waste')) {
-      category = 'Garbage dumps';
-      severity = 'Critical';
-      title = 'Unattended Public Waste Overflow';
-      description = 'AI Vision detected excessive garbage accumulation and uncollected waste pile blocking sidewalk.';
-      confidence = '96%';
-    } else if (textTarget.includes('water') || textTarget.includes('pipe') || textTarget.includes('leak')) {
-      category = 'Water leakage';
-      severity = 'Critical';
-      title = 'Pressurized Water Main Pipe Leakage';
-      description = 'AI Vision detected active water outflow and surface pooling from damaged municipal supply pipeline.';
-      confidence = '95%';
-    } else if (textTarget.includes('manhole') || textTarget.includes('sewer') || textTarget.includes('cover')) {
-      category = 'Open manholes';
-      severity = 'Critical';
-      title = 'Uncovered Open Drain Manhole Chamber';
-      description = 'AI Vision detected missing utility manhole cover presenting severe fall hazard for pedestrians and cyclists.';
-      confidence = '98%';
-    } else if (textTarget.includes('traffic') || textTarget.includes('signal')) {
-      category = 'Broken traffic signals';
-      severity = 'Critical';
-      title = 'Malfunctioning Intersection Traffic Light';
-      description = 'AI Vision detected dark/intermittent traffic signal head creating intersection collision risk.';
-      confidence = '93%';
-    } else if (textTarget.includes('park') || textTarget.includes('bench') || textTarget.includes('tree')) {
-      category = 'Park damage';
-      severity = 'Minor';
-      title = 'Public Park Amenity Damage';
-      description = 'AI Vision detected broken park bench / damaged boundary fencing requiring municipal grounds repair.';
-      confidence = '89%';
-    } else if (textTarget.includes('road') || textTarget.includes('crack') || textTarget.includes('asphalt')) {
-      category = 'Broken roads';
-      severity = 'Moderate';
-      title = 'Extensive Road Asphalt Cracking';
-      description = 'AI Vision detected severe alligator cracking and surface erosion across carriageway lane.';
-      confidence = '91%';
-    }
-
-    const imagePath = req.file ? `/uploads/${req.file.filename}` : '';
-
-    return res.json({
-      category,
-      severity,
-      title,
-      description,
-      confidence,
-      imagePath
-    });
-  } catch (error) {
-    console.error('AI Vision analysis error:', error);
-    res.status(500).json({ message: 'Failed to analyze photo with AI Vision', error: error.message });
-  }
-};
-
-// @desc Create a new complaint
-// @route POST /api/complaints
+// Create a new civic complaint
 exports.createComplaint = async (req, res) => {
   try {
     const { title, description, category, severity, latitude, longitude, address } = req.body;
@@ -212,8 +135,7 @@ exports.createComplaint = async (req, res) => {
   }
 };
 
-// @desc Support an existing duplicate complaint (increment report count)
-// @route PUT /api/complaints/:id/support
+// Upvote / support an existing nearby complaint
 exports.supportComplaint = async (req, res) => {
   try {
     const { id } = req.params;
@@ -239,8 +161,7 @@ exports.supportComplaint = async (req, res) => {
   }
 };
 
-// @desc Get all complaints with filtering
-// @route GET /api/complaints
+// Fetch complaints with optional filters (category, status, search, assignedToMe)
 exports.getComplaints = async (req, res) => {
   try {
     const { category, status, search, assignedToMe } = req.query;
@@ -297,8 +218,7 @@ exports.getComplaints = async (req, res) => {
   }
 };
 
-// @desc Get single complaint by ID
-// @route GET /api/complaints/:id
+// Fetch single complaint details by ID
 exports.getComplaintById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -319,8 +239,7 @@ exports.getComplaintById = async (req, res) => {
   }
 };
 
-// @desc Assign worker to complaint (Committee role)
-// @route PUT /api/complaints/:id/assign
+// Assign a field technician to a complaint (Committee role)
 exports.assignWorker = async (req, res) => {
   try {
     const { id } = req.params;
@@ -394,8 +313,7 @@ exports.assignWorker = async (req, res) => {
   }
 };
 
-// @desc Update progress by assigned worker (Worker role)
-// @route PUT /api/complaints/:id/progress
+// Update repair progress and upload completion proof photo (Worker role)
 exports.updateWorkerProgress = async (req, res) => {
   try {
     const { id } = req.params;
@@ -460,8 +378,7 @@ exports.updateWorkerProgress = async (req, res) => {
   }
 };
 
-// @desc Close complaint (Committee role)
-// @route PUT /api/complaints/:id/close
+// Close and archive a resolved complaint (Committee role)
 exports.closeComplaint = async (req, res) => {
   try {
     const { id } = req.params;
@@ -510,8 +427,7 @@ exports.closeComplaint = async (req, res) => {
   }
 };
 
-// @desc Edit/Update existing complaint (title, description, category, severity, location, image)
-// @route PUT /api/complaints/:id/edit
+// Update an existing complaint (Creator or Committee)
 exports.updateComplaint = async (req, res) => {
   try {
     const { id } = req.params;
@@ -569,15 +485,13 @@ exports.updateComplaint = async (req, res) => {
   }
 };
 
-// @desc Delete complaint
-// @route DELETE /api/complaints/:id
+// Delete complaint and its uploaded images (Creator only)
 exports.deleteComplaint = async (req, res) => {
   try {
     const { id } = req.params;
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
 
     let complaint;
-
     if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
       complaint = await Complaint.findById(id);
     } else {
@@ -593,13 +507,13 @@ exports.deleteComplaint = async (req, res) => {
       return res.status(403).json({ message: 'You can only delete a complaint you created' });
     }
 
-    // Delete associated images if they exist
+    // Delete associated local images if they exist
     const imagesToDelete = [complaint.image, complaint.completionImage];
     imagesToDelete.forEach(img => {
       if (img && typeof img === 'string' && img.startsWith('/uploads/')) {
         const imagePath = path.join(__dirname, '..', img);
         fs.unlink(imagePath, (err) => {
-          if (err && err.code !== 'ENOENT') console.error('Error deleting image:', err);
+          if (err && err.code !== 'ENOENT') console.error('Error deleting image file:', err);
         });
       }
     });
@@ -615,3 +529,4 @@ exports.deleteComplaint = async (req, res) => {
     res.status(500).json({ message: 'Failed to delete complaint', error: error.message });
   }
 };
+

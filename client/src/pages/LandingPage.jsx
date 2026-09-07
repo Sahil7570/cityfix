@@ -7,15 +7,8 @@ import {
   Plus,
   MapPin,
   CheckCircle2,
-  Users,
-  ShieldCheck,
-  ArrowRight,
-  Filter,
   Building2,
-  Clock,
-  Camera,
-  Search,
-  Check
+  Search
 } from 'lucide-react';
 
 export default function LandingPage() {

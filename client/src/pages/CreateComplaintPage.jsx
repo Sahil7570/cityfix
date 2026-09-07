@@ -5,14 +5,9 @@ import InteractiveMap from '../components/InteractiveMap';
 import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
 import { getCurrentDeviceLocation, reverseGeocode } from '../services/locationService';
 import {
-  Upload,
-  MapPin,
   Crosshair,
   AlertTriangle,
-  ThumbsUp,
   Plus,
-  CheckCircle,
-  FileText,
   Camera,
   Loader2,
   ShieldAlert

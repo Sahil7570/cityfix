@@ -7,11 +7,8 @@ import {
   CheckCircle2,
   Clock,
   Camera,
-  Upload,
-  MessageSquare,
   MapPin,
   ThumbsUp,
-  AlertCircle,
   Eye,
   X,
   Loader2

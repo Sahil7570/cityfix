@@ -3,7 +3,6 @@ const router = express.Router();
 const upload = require('../config/multer');
 const { protect, attachUser, authorizeRoles } = require('../middleware/authMiddleware');
 const {
-  analyzePhoto,
   checkDuplicate,
   createComplaint,
   supportComplaint,
@@ -18,7 +17,6 @@ const {
 
 router.get('/', attachUser, getComplaints);
 router.get('/:id', getComplaintById);
-router.post('/analyze-photo', protect, upload.single('image'), analyzePhoto);
 router.post('/check-duplicate', protect, checkDuplicate);
 router.post('/', protect, upload.single('image'), createComplaint);
 router.put('/:id/support', protect, supportComplaint);

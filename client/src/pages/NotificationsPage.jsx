@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Bell, Check, CheckCheck, Clock, AlertCircle, ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import { Bell, Check, CheckCheck, Clock, AlertCircle, ArrowRight, CheckCircle2, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function NotificationsPage() {

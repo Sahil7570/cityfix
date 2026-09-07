@@ -4,31 +4,30 @@ const User = require('../models/User');
 const { JWT_SECRET } = require('../middleware/authMiddleware');
 const memoryStore = require('../store/memoryStore');
 
+// Helper to generate signed JWT for session authentication
 const generateToken = (id) => {
   return jwt.sign({ id }, JWT_SECRET, { expiresIn: '30d' });
 };
 
-// @desc Register user
-// @route POST /api/auth/register
+// Register a new user (Citizen, Municipal Committee, or Field Worker)
 exports.registerUser = async (req, res) => {
   try {
     const { name, email, password, role, phone } = req.body;
     const normalizedEmail = String(email || '').trim().toLowerCase();
 
     if (!name || !normalizedEmail || !password) {
-      return res.status(400).json({ message: 'Please include all required fields' });
+      return res.status(400).json({ message: 'Please provide all required fields' });
     }
 
     const requestedRole = role || 'citizen';
     const userRole = ['citizen', 'committee', 'worker'].includes(requestedRole) ? requestedRole : 'citizen';
 
-    // DB mode vs Memory mode check
     const isDbConnected = User.db && User.db.readyState === 1;
 
     if (isDbConnected) {
       const userExists = await User.findOne({ email: normalizedEmail });
       if (userExists) {
-        return res.status(400).json({ message: 'User with this email already exists' });
+        return res.status(400).json({ message: 'A user with this email already exists' });
       }
 
       const salt = await bcrypt.genSalt(10);
@@ -51,10 +50,10 @@ exports.registerUser = async (req, res) => {
         token: generateToken(user._id)
       });
     } else {
-      // Memory Store Fallback
+      // In-memory fallback if MongoDB is not running
       const existing = memoryStore.getMemoryUserByEmail(normalizedEmail);
       if (existing) {
-        return res.status(400).json({ message: 'User with this email already exists' });
+        return res.status(400).json({ message: 'A user with this email already exists' });
       }
 
       const salt = await bcrypt.genSalt(10);
@@ -78,20 +77,19 @@ exports.registerUser = async (req, res) => {
       });
     }
   } catch (error) {
-    console.error('Register error:', error);
+    console.error('Registration error:', error);
     res.status(500).json({ message: 'Server error during registration', error: error.message });
   }
 };
 
-// @desc Login user
-// @route POST /api/auth/login
+// Login user and return JWT token
 exports.loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
     const normalizedEmail = String(email || '').trim().toLowerCase();
 
     if (!normalizedEmail || !password) {
-      return res.status(400).json({ message: 'Please provide email and password' });
+      return res.status(400).json({ message: 'Please provide both email and password' });
     }
 
     const isDbConnected = User.db && User.db.readyState === 1;
@@ -126,8 +124,7 @@ exports.loginUser = async (req, res) => {
   }
 };
 
-// @desc Get current user profile
-// @route GET /api/auth/me
+// Get profile of currently logged-in user
 exports.getMe = async (req, res) => {
   res.json({
     _id: req.user._id,
@@ -138,8 +135,7 @@ exports.getMe = async (req, res) => {
   });
 };
 
-// @desc Get list of workers (for municipal committee assignment dropdown)
-// @route GET /api/auth/workers
+// Get list of field technicians for committee dispatch dropdown
 exports.getWorkers = async (req, res) => {
   try {
     const isDbConnected = User.db && User.db.readyState === 1;
@@ -153,6 +149,7 @@ exports.getWorkers = async (req, res) => {
       return res.json(workers);
     }
   } catch (error) {
-    res.status(500).json({ message: 'Failed to fetch workers' });
+    res.status(500).json({ message: 'Failed to fetch workers list' });
   }
 };
+

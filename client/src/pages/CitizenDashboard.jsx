@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import API from '../services/api';
 import ComplaintCard from '../components/ComplaintCard';
 import InteractiveMap from '../components/InteractiveMap';
-import { Plus, ListFilter, CheckCircle2, Clock, AlertCircle, LayoutGrid, MapPin, FileText } from 'lucide-react';
+import { Plus, CheckCircle2, LayoutGrid, MapPin, FileText } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function CitizenDashboard() {

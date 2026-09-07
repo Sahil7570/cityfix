@@ -3,17 +3,8 @@ import { Link } from 'react-router-dom';
 import API from '../services/api';
 import {
   ShieldCheck,
-  AlertCircle,
-  Clock,
-  CheckCircle2,
-  Users,
-  Filter,
   UserCheck,
   Search,
-  CheckSquare,
-  Lock,
-  MapPin,
-  Calendar,
   Eye,
   X,
   Loader2

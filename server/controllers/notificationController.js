@@ -1,8 +1,7 @@
 const Notification = require('../models/Notification');
 const memoryStore = require('../store/memoryStore');
 
-// @desc Get notifications for logged in user
-// @route GET /api/notifications
+// Get notification history for the authenticated user
 exports.getUserNotifications = async (req, res) => {
   try {
     const isDbConnected = Notification.db && Notification.db.readyState === 1;
@@ -23,8 +22,7 @@ exports.getUserNotifications = async (req, res) => {
   }
 };
 
-// @desc Mark notification as read
-// @route PUT /api/notifications/:id/read
+// Mark an individual notification as read
 exports.markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
@@ -48,3 +46,4 @@ exports.markAsRead = async (req, res) => {
     res.status(500).json({ message: 'Error marking notification as read' });
   }
 };
+
