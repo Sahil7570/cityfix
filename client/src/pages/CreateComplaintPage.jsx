@@ -15,10 +15,7 @@ import {
   FileText,
   Camera,
   Loader2,
-  Sparkles,
-  ShieldAlert,
-  Info,
-  X
+  ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -33,10 +30,6 @@ export default function CreateComplaintPage() {
   const [address, setAddress] = useState(() => userLocation?.address || '');
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
-
-  // Smart Photo Analysis State
-  const [analyzingAi, setAnalyzingAi] = useState(false);
-  const [aiData, setAiData] = useState(null);
 
   // GPS Coordinates
   const [latitude, setLatitude] = useState(() => userLocation?.lat || 28.6139);
@@ -74,37 +67,13 @@ export default function CreateComplaintPage() {
 
   const severities = ['Minor', 'Moderate', 'Critical'];
 
-  // Handle Photo Upload & Run Smart Photo Auto-Fill
-  const handleImageChange = async (e) => {
+  // Handle Photo Upload
+  const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
-
-    setAnalyzingAi(true);
-    setAiData(null);
-
-    const formData = new FormData();
-    formData.append('image', file);
-
-    try {
-      const res = await API.post('/complaints/analyze-photo', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-
-      if (res.data) {
-        setAiData(res.data);
-        if (res.data.category) setCategory(res.data.category);
-        if (res.data.severity) setSeverity(res.data.severity);
-        if (res.data.title) setTitle(res.data.title);
-        if (res.data.description) setDescription(res.data.description);
-      }
-    } catch (err) {
-      console.warn('Photo auto-fill fallback:', err);
-    } finally {
-      setAnalyzingAi(false);
-    }
   };
 
   const handleDetectLocation = async () => {
@@ -219,39 +188,6 @@ export default function CreateComplaintPage() {
         <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs font-medium flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 flex-shrink-0 text-red-600 mt-0.5" />
           <span>{error}</span>
-        </div>
-      )}
-
-      {/* Smart Analysis Status Banner */}
-      {analyzingAi && (
-        <div className="p-3 bg-sky-50 border border-sky-200 text-sky-900 rounded-lg text-xs font-medium flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Loader2 className="w-4 h-4 text-sky-600 animate-spin" />
-            <span>Analyzing photo to suggest category & description...</span>
-          </div>
-        </div>
-      )}
-
-      {/* Auto-filled notification */}
-      {aiData && !analyzingAi && (
-        <div className="p-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <Info className="w-4 h-4 text-sky-600 mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="font-semibold text-slate-900">Auto-fill suggestions applied</p>
-              <p className="text-slate-500 text-[11px] mt-0.5">
-                Detected: <strong>{aiData.category}</strong> with <strong>{aiData.severity}</strong> severity. Feel free to edit any field before submitting.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setAiData(null)}
-            className="text-slate-400 hover:text-slate-600 p-1"
-            aria-label="Dismiss suggestion note"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
 
@@ -427,7 +363,7 @@ export default function CreateComplaintPage() {
           <div className="pt-3 border-t border-slate-100">
             <button
               type="submit"
-              disabled={submitting || analyzingAi}
+              disabled={submitting}
               className="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs uppercase tracking-wider rounded-lg shadow-xs transition flex items-center justify-center gap-2"
             >
               {submitting ? (
