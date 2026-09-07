@@ -204,11 +204,12 @@ export default function CreateComplaintPage() {
               <input
                 type="file"
                 accept="image/*"
+                onClick={(e) => { e.target.value = null; }}
                 onChange={handleImageChange}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
               />
               {imagePreview ? (
-                <div className="relative">
+                <div>
                   <img src={imagePreview} alt="Preview" className="w-full h-40 object-cover rounded-lg" />
                   <p className="text-xs text-sky-700 font-medium mt-2">Click to replace photo</p>
                 </div>

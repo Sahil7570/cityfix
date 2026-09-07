@@ -263,8 +263,9 @@ export default function WorkerDashboard() {
                   <input
                     type="file"
                     accept="image/*"
+                    onClick={(e) => { e.target.value = null; }}
                     onChange={handleImageChange}
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                   />
                   {completionPreview ? (
                     <div>
