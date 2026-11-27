@@ -3,9 +3,19 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
-const connectDB = require('./config/db');
 
-dotenv.config();
+// Load environment variables from local or parent directory
+const localEnv = path.resolve(__dirname, '.env');
+const rootEnv = path.resolve(__dirname, '../.env');
+if (fs.existsSync(localEnv)) {
+  dotenv.config({ path: localEnv });
+} else if (fs.existsSync(rootEnv)) {
+  dotenv.config({ path: rootEnv });
+} else {
+  dotenv.config();
+}
+
+const connectDB = require('./config/db');
 
 const app = express();
 

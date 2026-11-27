@@ -25,7 +25,7 @@ export default function NotificationsPage() {
     if (unread.length === 0) return;
     setMarkingAll(true);
     try {
-      await Promise.all(unread.map(n => API.put(`/notifications/${n._id}/read`)));
+      await API.put('/notifications/read-all');
       fetchNotifications();
     } catch (err) {
       console.error('Failed to mark all as read:', err);

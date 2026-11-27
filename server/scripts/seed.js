@@ -1,9 +1,21 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const path = require('path');
+const fs = require('fs');
 const dotenv = require('dotenv');
-const User = require('../models/User');
 
-dotenv.config();
+// Load environment variables from local or parent directory
+const localEnv = path.resolve(__dirname, '../.env');
+const rootEnv = path.resolve(__dirname, '../../.env');
+if (fs.existsSync(localEnv)) {
+  dotenv.config({ path: localEnv });
+} else if (fs.existsSync(rootEnv)) {
+  dotenv.config({ path: rootEnv });
+} else {
+  dotenv.config();
+}
+
+const User = require('../models/User');
 
 const initAdmin = async () => {
   try {

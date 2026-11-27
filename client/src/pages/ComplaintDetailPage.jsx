@@ -45,6 +45,7 @@ export default function ComplaintDetailPage() {
   const [editImagePreview, setEditImagePreview] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState('');
 
   const categories = [
     'Potholes',
@@ -65,7 +66,7 @@ export default function ComplaintDetailPage() {
         await API.delete(`/complaints/${id}`);
         navigate('/');
       } catch (err) {
-        alert(err.response?.data?.message || 'Failed to delete report.');
+        setError(err.response?.data?.message || 'Failed to delete report.');
         setLoading(false);
       }
     }
@@ -118,7 +119,7 @@ export default function ComplaintDetailPage() {
       setEditZoom(16);
       setEditAddress(fetchedAddr);
     } catch (err) {
-      alert(err.message || 'Could not fetch location.');
+      setEditError(err.message || 'Could not fetch location.');
     } finally {
       setDetectingGps(false);
     }
@@ -168,7 +169,7 @@ export default function ComplaintDetailPage() {
       setComplaint(res.data);
       setEditModalOpen(false);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save complaint changes.');
+      setEditError(err.response?.data?.message || 'Failed to save complaint changes.');
     } finally {
       setSavingEdit(false);
     }
@@ -466,6 +467,12 @@ export default function ComplaintDetailPage() {
             </div>
 
             <form onSubmit={handleSaveEdit} className="space-y-4">
+              {editError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs font-medium flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                  <span>{editError}</span>
+                </div>
+              )}
               {/* Category Picker */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Category</label>

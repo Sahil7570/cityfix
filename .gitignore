@@ -27,6 +27,8 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
-# Local backup copies
+# Local backup copies & review builds
+.codex-build/
+.pptx-review/
 server - Copy/
 scripts - Copy/

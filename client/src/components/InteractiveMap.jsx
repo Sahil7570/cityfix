@@ -83,6 +83,7 @@ export default function InteractiveMap({
 }) {
   const { userLocation } = useAuth();
   const [mapLocating, setMapLocating] = useState(false);
+  const [locateError, setLocateError] = useState('');
   const [currentCenter, setCurrentCenter] = useState(center);
   const [currentZoom, setCurrentZoom] = useState(zoom);
 
@@ -132,11 +133,18 @@ export default function InteractiveMap({
           <LocationPicker onLocationSelect={onLocationSelect} />
         )}
 
+        {locateError && (
+          <div className="absolute top-14 right-3 z-[400] bg-red-600 text-white text-[11px] font-medium px-3 py-1.5 rounded-lg shadow-md max-w-xs">
+            {locateError}
+          </div>
+        )}
+
         {interactiveSelection && (
           <button
             type="button"
             onClick={async () => {
               setMapLocating(true);
+              setLocateError('');
               try {
                 const loc = await getCurrentDeviceLocation();
                 setCurrentCenter([loc.lat, loc.lng]);
@@ -145,7 +153,8 @@ export default function InteractiveMap({
                   onLocationSelect(loc.lat, loc.lng, loc.address);
                 }
               } catch (err) {
-                alert(err.message || 'Could not fetch device location.');
+                setLocateError(err.message || 'Could not fetch device location.');
+                setTimeout(() => setLocateError(''), 4500);
               } finally {
                 setMapLocating(false);
               }

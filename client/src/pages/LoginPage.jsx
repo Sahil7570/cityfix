@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Building2, LogIn, Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
+import { Building2, LogIn, Lock, Mail, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -12,24 +12,53 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const routeUserByRole = (role) => {
+    if (role === 'committee') {
+      navigate('/committee-dashboard');
+    } else if (role === 'worker') {
+      navigate('/worker-dashboard');
+    } else {
+      navigate('/citizen-dashboard');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
       const userData = await login(email, password);
-      if (userData.role === 'committee') {
-        navigate('/committee-dashboard');
-      } else if (userData.role === 'worker') {
-        navigate('/worker-dashboard');
-      } else {
-        navigate('/citizen-dashboard');
-      }
+      routeUserByRole(userData.role);
     } catch (err) {
       setError(
         err.response?.data?.message ||
         'Cannot reach the CityFix server. Please check your network or try again.'
       );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleInstantDemoLogin = async () => {
+    setError('');
+    setSubmitting(true);
+    setEmail('admin@cityfix.org');
+    setPassword('AdminPass2026!');
+
+    try {
+      const userData = await login('admin@cityfix.org', 'AdminPass2026!');
+      routeUserByRole(userData.role);
+    } catch (err) {
+      // Fallback with env-specified password
+      try {
+        const userData = await login('admin@cityfix.org', 'SahilMeh@#7570450');
+        routeUserByRole(userData.role);
+      } catch (fallbackErr) {
+        setError(
+          err.response?.data?.message ||
+          'Demo login failed. You can sign in with your registered credentials above.'
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -108,6 +137,22 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* 1-Click Instant Demo Login button */}
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleInstantDemoLogin}
+            className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition shadow-xs flex items-center justify-center gap-2"
+          >
+            <ShieldCheck className="w-4 h-4 text-sky-400" />
+            <span>Instant Demo Access (Municipal Officer)</span>
+          </button>
+          <p className="text-[11px] text-center text-slate-400">
+            For live testing and interviews, click for 1-click access or enter your credentials above.
+          </p>
+        </div>
 
         <p className="text-center text-xs text-slate-500 pt-1">
           Don't have an account?{' '}

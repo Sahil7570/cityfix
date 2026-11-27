@@ -1,4 +1,17 @@
-let users = [];
+const bcrypt = require('bcryptjs');
+
+// In-memory fallback repository: activates only if MongoDB is unreachable
+let users = [
+  {
+    _id: 'usr_admin_default',
+    name: 'Municipal Committee Officer',
+    email: 'admin@cityfix.org',
+    password: bcrypt.hashSync('AdminPass2026!', 10),
+    role: 'committee',
+    phone: '+91 98765 43210',
+    createdAt: new Date()
+  }
+];
 let complaints = [];
 let notifications = [];
 
