@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import InteractiveMap from '../components/InteractiveMap';
+import LocationSearchInput from '../components/LocationSearchInput';
 import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
 import { getCurrentDeviceLocation, reverseGeocode } from '../services/locationService';
 import {
@@ -10,7 +11,8 @@ import {
   Plus,
   Camera,
   Loader2,
-  ShieldAlert
+  ShieldAlert,
+  MapPin
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
@@ -332,27 +334,56 @@ export default function CreateComplaintPage() {
               </button>
             </div>
 
+            {/* Type Any Location with Autocomplete Search */}
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">Street Address or Landmark</label>
-              <input
-                type="text"
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-medium text-slate-700">
+                  Search & Select Any Location
+                </label>
+                <span className="text-[11px] text-slate-400">Type or select suggestion</span>
+              </div>
+              <LocationSearchInput
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Opposite Central Park, 4th Avenue"
-                className="w-full px-3.5 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-sky-600 focus:outline-none transition"
+                onChange={(newAddr) => setAddress(newAddr)}
+                onSelectLocation={(selectedLat, selectedLng, selectedAddr) => {
+                  setLatitude(selectedLat);
+                  setLongitude(selectedLng);
+                  setAddress(selectedAddr);
+                  setZoom(16);
+                }}
+                placeholder="Type any location, landmark, area or street..."
               />
             </div>
 
+            {/* Selected Pin & Coordinates Summary Badge */}
+            <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-600">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin className="w-3.5 h-3.5 text-sky-600 flex-shrink-0" />
+                <span className="truncate font-medium text-slate-800">
+                  {address || 'No location specified yet'}
+                </span>
+              </div>
+              <span className="text-[10px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200 flex-shrink-0 ml-2">
+                {latitude.toFixed(5)}, {longitude.toFixed(5)}
+              </span>
+            </div>
+
             {/* Interactive map picker */}
-            <div className="relative rounded-lg overflow-hidden border border-slate-200 shadow-2xs">
-              <InteractiveMap
-                center={[latitude, longitude]}
-                zoom={zoom}
-                interactiveSelection={true}
-                selectedLocation={{ lat: latitude, lng: longitude }}
-                onLocationSelect={handleMapSelect}
-                height="280px"
-              />
+            <div className="space-y-1.5">
+              <div className="relative rounded-lg overflow-hidden border border-slate-200 shadow-2xs">
+                <InteractiveMap
+                  center={[latitude, longitude]}
+                  zoom={zoom}
+                  interactiveSelection={true}
+                  selectedLocation={{ lat: latitude, lng: longitude }}
+                  onLocationSelect={handleMapSelect}
+                  showSearch={false}
+                  height="280px"
+                />
+              </div>
+              <p className="text-[11px] text-slate-400 text-center">
+                💡 Tip: You can also tap anywhere on the map above to drop the pin on an exact spot.
+              </p>
             </div>
           </div>
 

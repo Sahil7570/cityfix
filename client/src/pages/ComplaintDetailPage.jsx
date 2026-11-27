@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import InteractiveMap from '../components/InteractiveMap';
+import LocationSearchInput from '../components/LocationSearchInput';
 import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
 import { getCurrentDeviceLocation, reverseGeocode } from '../services/locationService';
 import {
@@ -564,12 +565,16 @@ export default function ComplaintDetailPage() {
                   </button>
                 </div>
 
-                <input
-                  type="text"
+                <LocationSearchInput
                   value={editAddress}
-                  onChange={(e) => setEditAddress(e.target.value)}
-                  placeholder="Street / Landmark Address"
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-900 focus:ring-2 focus:ring-sky-600 focus:outline-none"
+                  onChange={(newAddr) => setEditAddress(newAddr)}
+                  onSelectLocation={(selectedLat, selectedLng, selectedAddr) => {
+                    setEditLat(selectedLat);
+                    setEditLng(selectedLng);
+                    setEditAddress(selectedAddr);
+                    setEditZoom(16);
+                  }}
+                  placeholder="Search new location, landmark or street..."
                 />
 
                 <div className="rounded-lg overflow-hidden border border-slate-200">
@@ -579,6 +584,7 @@ export default function ComplaintDetailPage() {
                     interactiveSelection={true}
                     selectedLocation={{ lat: editLat, lng: editLng }}
                     onLocationSelect={handleMapSelect}
+                    showSearch={false}
                     height="200px"
                   />
                 </div>
