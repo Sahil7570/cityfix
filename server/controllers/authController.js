@@ -20,7 +20,7 @@ exports.registerUser = async (req, res) => {
     }
 
     const requestedRole = role || 'citizen';
-    const userRole = ['citizen', 'committee', 'worker'].includes(requestedRole) ? requestedRole : 'citizen';
+    const userRole = ['citizen', 'committee', 'worker', 'admin'].includes(requestedRole) ? requestedRole : 'citizen';
 
     const isDbConnected = User.db && User.db.readyState === 1;
 

@@ -64,11 +64,15 @@ export default function ComplaintDetailPage() {
   ];
 
   const handleDeleteClick = async () => {
-    if (window.confirm('Are you sure you want to delete this report? This action cannot be undone.')) {
+    const confirmMessage = user?.role === 'committee' || user?.role === 'admin'
+      ? 'Are you sure you want to delete this report? As a municipal officer, this will permanently remove it for all users.'
+      : 'Are you sure you want to delete this report? This action cannot be undone.';
+
+    if (window.confirm(confirmMessage)) {
       try {
         setLoading(true);
         await API.delete(`/complaints/${id}`);
-        navigate('/');
+        navigate(user?.role === 'committee' || user?.role === 'admin' ? '/committee-dashboard' : '/');
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to delete report.');
         setLoading(false);
@@ -213,8 +217,12 @@ export default function ComplaintDetailPage() {
   } = complaint;
 
   const complaintOwnerId = complaint.createdBy?._id || complaint.createdBy;
-  const canEdit = user && (user.role === 'committee' || String(complaintOwnerId) === String(user._id));
-  const canDelete = user && String(complaintOwnerId) === String(user._id);
+  const isCreator = user && String(complaintOwnerId) === String(user._id);
+  const isCommitteeOrAdmin = user && (user.role === 'committee' || user.role === 'admin');
+  const isWorker = user && user.role === 'worker';
+
+  const canEdit = user && !isWorker && (isCommitteeOrAdmin || isCreator);
+  const canDelete = user && !isWorker && (isCommitteeOrAdmin || isCreator);
 
   // Status Stepper Steps
   const steps = [

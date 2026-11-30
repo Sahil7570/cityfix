@@ -550,7 +550,11 @@ exports.updateComplaint = async (req, res) => {
   }
 };
 
-// Delete complaint and its uploaded images (Creator only)
+// Delete complaint and its uploaded images
+// Permissions:
+// - Citizen: Can delete only their own reported issues.
+// - Committee Member & Admin: Can delete any reported issue.
+// - Worker: Forbidden from deleting any issue.
 exports.deleteComplaint = async (req, res) => {
   try {
     const { id } = req.params;
@@ -567,9 +571,20 @@ exports.deleteComplaint = async (req, res) => {
       return res.status(404).json({ message: 'Complaint not found' });
     }
 
+    // 1. Worker: Must not have permission to delete any issue
+    if (req.user.role === 'worker') {
+      return res.status(403).json({ message: 'Workers do not have permission to delete issues' });
+    }
+
+    // 2. Determine ownership and role permissions
     const creatorId = complaint.createdBy && (complaint.createdBy._id || complaint.createdBy);
-    if (!creatorId || creatorId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'You can only delete a complaint you created' });
+    const isCreator = creatorId && creatorId.toString() === req.user._id.toString();
+    const isCommitteeOrAdmin = req.user.role === 'committee' || req.user.role === 'admin';
+
+    // 3. Citizen: Can delete only their own reported issues.
+    // Committee Member / Admin: Can delete any reported issue.
+    if (!isCommitteeOrAdmin && !isCreator) {
+      return res.status(403).json({ message: 'You are not authorized to delete this issue' });
     }
 
     // Safely delete associated images from Cloudinary or local disk

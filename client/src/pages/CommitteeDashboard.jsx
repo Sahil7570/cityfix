@@ -6,6 +6,7 @@ import {
   UserCheck,
   Search,
   Eye,
+  Trash2,
   X,
   Loader2
 } from 'lucide-react';
@@ -79,6 +80,17 @@ export default function CommitteeDashboard() {
       fetchDashboardData();
     } catch (err) {
       console.error('Failed to close complaint:', err);
+    }
+  };
+
+  const handleDeleteComplaint = async (id, title) => {
+    if (!window.confirm(`Are you sure you want to delete "${title || 'this complaint'}"? This action cannot be undone.`)) return;
+    try {
+      await API.delete(`/complaints/${id}`);
+      fetchDashboardData();
+    } catch (err) {
+      console.error('Failed to delete complaint:', err);
+      alert(err.response?.data?.message || 'Failed to delete complaint');
     }
   };
 
@@ -305,6 +317,15 @@ export default function CommitteeDashboard() {
                           Close Issue
                         </button>
                       )}
+
+                      <button
+                        onClick={() => handleDeleteComplaint(c._id, c.title)}
+                        className="px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-md font-medium text-xs shadow-2xs transition inline-flex items-center gap-1"
+                        title="Delete Issue"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
+                      </button>
                     </td>
                   </tr>
                 ))}

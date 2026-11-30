@@ -58,7 +58,11 @@ const attachUser = async (req, res, next) => {
 // Role-based access control
 const authorizeRoles = (...roles) => {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const effectiveRoles = roles.includes('committee') && !roles.includes('admin')
+      ? [...roles, 'admin']
+      : roles;
+
+    if (!req.user || !effectiveRoles.includes(req.user.role)) {
       return res.status(403).json({
         message: `Role (${req.user ? req.user.role : 'none'}) is not authorized to access this resource`
       });
