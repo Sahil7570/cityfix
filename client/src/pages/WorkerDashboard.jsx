@@ -14,6 +14,7 @@ import {
   Loader2
 } from 'lucide-react';
 import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
+import { getImageUrl } from '../utils/imageUrl';
 
 export default function WorkerDashboard() {
   const { user } = useAuth();
@@ -155,12 +156,24 @@ export default function WorkerDashboard() {
                 </div>
 
                 {task.image ? (
-                  <img src={task.image} alt={task.title} className="w-full h-36 object-cover rounded-lg border border-slate-100" />
-                ) : (
-                  <div className="w-full h-36 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center text-slate-400 text-xs font-medium">
-                    No photo attached
-                  </div>
-                )}
+                  <img
+                    src={getImageUrl(task.image)}
+                    alt={task.title}
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextElementSibling) {
+                        e.currentTarget.nextElementSibling.style.display = 'flex';
+                      }
+                    }}
+                    className="w-full h-36 object-cover rounded-lg border border-slate-100"
+                  />
+                ) : null}
+                <div
+                  style={{ display: task.image ? 'none' : 'flex' }}
+                  className="w-full h-36 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center text-slate-400 text-xs font-medium"
+                >
+                  No photo attached
+                </div>
 
                 <div>
                   <Link to={`/complaint/${task._id}`} className="font-semibold text-slate-900 text-sm hover:text-sky-700 transition line-clamp-1">
@@ -266,7 +279,7 @@ export default function WorkerDashboard() {
                   />
                   {completionPreview ? (
                     <div>
-                      <img src={completionPreview} alt="Completion Proof" className="w-full h-32 object-cover rounded-md" />
+                      <img src={getImageUrl(completionPreview)} alt="Completion Proof" className="w-full h-32 object-cover rounded-md" />
                       <p className="text-xs text-sky-700 font-medium mt-1.5">Click to replace photo</p>
                     </div>
                   ) : (

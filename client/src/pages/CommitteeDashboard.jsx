@@ -10,6 +10,7 @@ import {
   Loader2
 } from 'lucide-react';
 import CategoryIcon, { CATEGORY_COLORS } from '../components/CategoryIcon';
+import { getImageUrl } from '../utils/imageUrl';
 
 export default function CommitteeDashboard() {
   const [complaints, setComplaints] = useState([]);
@@ -210,12 +211,24 @@ export default function CommitteeDashboard() {
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
                         {c.image ? (
-                          <img src={c.image} alt="" className="w-10 h-10 rounded-md object-cover border border-slate-200 flex-shrink-0" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                            <CategoryIcon category={c.category} className="w-4 h-4 text-slate-400" />
-                          </div>
-                        )}
+                          <img
+                            src={getImageUrl(c.image)}
+                            alt=""
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextElementSibling) {
+                                e.currentTarget.nextElementSibling.style.display = 'flex';
+                              }
+                            }}
+                            className="w-10 h-10 rounded-md object-cover border border-slate-200 flex-shrink-0"
+                          />
+                        ) : null}
+                        <div
+                          style={{ display: c.image ? 'none' : 'flex' }}
+                          className="w-10 h-10 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center flex-shrink-0"
+                        >
+                          <CategoryIcon category={c.category} className="w-4 h-4 text-slate-400" />
+                        </div>
                         <div>
                           <Link to={`/complaint/${c._id}`} className="font-semibold text-slate-900 text-xs hover:text-sky-700 transition line-clamp-1">
                             {c.title}

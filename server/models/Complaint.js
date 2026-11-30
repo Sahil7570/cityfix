@@ -35,6 +35,10 @@ const ComplaintSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  imagePublicId: {
+    type: String,
+    default: ''
+  },
   latitude: {
     type: Number,
     required: true
@@ -66,6 +70,10 @@ const ComplaintSchema = new mongoose.Schema({
     default: null
   },
   completionImage: {
+    type: String,
+    default: ''
+  },
+  completionImagePublicId: {
     type: String,
     default: ''
   },

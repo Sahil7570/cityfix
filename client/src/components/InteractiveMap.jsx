@@ -7,6 +7,7 @@ import CategoryIcon, { getCategorySvgPath } from './CategoryIcon';
 import { getCurrentDeviceLocation } from '../services/locationService';
 import LocationSearchInput from './LocationSearchInput';
 import { useAuth } from '../context/AuthContext';
+import { getImageUrl } from '../utils/imageUrl';
 
 // Custom Leaflet Marker featuring status-colored pin + category icon logo
 const createCustomIcon = (status, category = 'Other') => {
@@ -201,8 +202,9 @@ export default function InteractiveMap({
                 <div className="p-3 font-sans space-y-2">
                   {c.image && (
                     <img
-                      src={c.image}
+                      src={getImageUrl(c.image)}
                       alt={c.title}
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
                       className="w-full h-28 object-cover rounded-md mb-2 border border-slate-200"
                     />
                   )}

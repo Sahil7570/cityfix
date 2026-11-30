@@ -5,6 +5,7 @@ const memoryStore = require('../store/memoryStore');
 const mongoose = require('mongoose');
 const fs = require('fs');
 const path = require('path');
+const { processUploadedFile, deleteUploadedImage } = require('../config/cloudinary');
 
 // Helper function to create an in-app notification for a user
 const createNotification = async (userId, message, complaintId) => {
@@ -88,7 +89,20 @@ exports.createComplaint = async (req, res) => {
       return res.status(400).json({ message: 'Invalid latitude or longitude coordinates' });
     }
 
-    const imagePath = req.file ? `/uploads/${req.file.filename}` : (req.body.image || '');
+    let imagePath = req.body.image || '';
+    let imagePublicId = '';
+
+    if (req.file) {
+      try {
+        const uploadResult = await processUploadedFile(req.file, 'cityfix/complaints');
+        imagePath = uploadResult.url;
+        imagePublicId = uploadResult.publicId;
+      } catch (uploadErr) {
+        console.error('Image upload failed:', uploadErr);
+        return res.status(500).json({ message: 'Failed to upload image. Please try again.' });
+      }
+    }
+
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
     const finalSeverity = severity && ['Minor', 'Moderate', 'Critical'].includes(severity) ? severity : 'Moderate';
 
@@ -99,6 +113,7 @@ exports.createComplaint = async (req, res) => {
         category,
         severity: finalSeverity,
         image: imagePath,
+        imagePublicId: imagePublicId,
         latitude: lat,
         longitude: lng,
         address: address || 'Current Location',
@@ -115,6 +130,7 @@ exports.createComplaint = async (req, res) => {
         category,
         severity: finalSeverity,
         image: imagePath || 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?w=600&auto=format&fit=crop&q=80',
+        imagePublicId: imagePublicId,
         latitude: lat,
         longitude: lng,
         address: address || 'Current GPS Location',
@@ -319,7 +335,20 @@ exports.updateWorkerProgress = async (req, res) => {
     const { id } = req.params;
     const { status, remarks } = req.body;
 
-    const completionImagePath = req.file ? `/uploads/${req.file.filename}` : (req.body.completionImage || '');
+    let completionImagePath = req.body.completionImage || '';
+    let completionImagePublicId = '';
+
+    if (req.file) {
+      try {
+        const uploadResult = await processUploadedFile(req.file, 'cityfix/completions');
+        completionImagePath = uploadResult.url;
+        completionImagePublicId = uploadResult.publicId;
+      } catch (uploadErr) {
+        console.error('Completion image upload failed:', uploadErr);
+        return res.status(500).json({ message: 'Failed to upload repair completion proof image.' });
+      }
+    }
+
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
 
     if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
@@ -331,7 +360,13 @@ exports.updateWorkerProgress = async (req, res) => {
 
         if (status) complaint.status = status;
         if (remarks) complaint.remarks = remarks;
-        if (completionImagePath) complaint.completionImage = completionImagePath;
+        if (completionImagePath) {
+          if (complaint.completionImage && complaint.completionImage !== completionImagePath) {
+            await deleteUploadedImage(complaint.completionImage, complaint.completionImagePublicId);
+          }
+          complaint.completionImage = completionImagePath;
+          complaint.completionImagePublicId = completionImagePublicId;
+        }
 
         await complaint.save();
         const updated = await Complaint.findById(id)
@@ -361,7 +396,13 @@ exports.updateWorkerProgress = async (req, res) => {
 
     if (status) complaint.status = status;
     if (remarks) complaint.remarks = remarks;
-    if (completionImagePath) complaint.completionImage = completionImagePath;
+    if (completionImagePath) {
+      if (complaint.completionImage && complaint.completionImage !== completionImagePath) {
+        await deleteUploadedImage(complaint.completionImage, complaint.completionImagePublicId);
+      }
+      complaint.completionImage = completionImagePath;
+      complaint.completionImagePublicId = completionImagePublicId;
+    }
 
     if (complaint.createdBy && (complaint.createdBy._id || complaint.createdBy)) {
       const creatorId = complaint.createdBy._id || complaint.createdBy;
@@ -434,7 +475,19 @@ exports.updateComplaint = async (req, res) => {
     const { title, description, category, severity, latitude, longitude, address } = req.body;
     const isDbConnected = Complaint.db && Complaint.db.readyState === 1;
 
-    const newImagePath = req.file ? `/uploads/${req.file.filename}` : null;
+    let newImagePath = null;
+    let newImagePublicId = '';
+
+    if (req.file) {
+      try {
+        const uploadResult = await processUploadedFile(req.file, 'cityfix/complaints');
+        newImagePath = uploadResult.url;
+        newImagePublicId = uploadResult.publicId;
+      } catch (uploadErr) {
+        console.error('New image upload failed:', uploadErr);
+        return res.status(500).json({ message: 'Failed to upload new image.' });
+      }
+    }
 
     if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
       const complaint = await Complaint.findById(id);
@@ -450,7 +503,13 @@ exports.updateComplaint = async (req, res) => {
         if (latitude !== undefined && latitude !== '') complaint.latitude = parseFloat(latitude);
         if (longitude !== undefined && longitude !== '') complaint.longitude = parseFloat(longitude);
         if (address) complaint.address = address;
-        if (newImagePath) complaint.image = newImagePath;
+        if (newImagePath) {
+          if (complaint.image && complaint.image !== newImagePath) {
+            await deleteUploadedImage(complaint.image, complaint.imagePublicId);
+          }
+          complaint.image = newImagePath;
+          complaint.imagePublicId = newImagePublicId;
+        }
 
         await complaint.save();
         const updated = await Complaint.findById(id)
@@ -477,7 +536,13 @@ exports.updateComplaint = async (req, res) => {
     if (latitude !== undefined && latitude !== '') complaint.latitude = parseFloat(latitude);
     if (longitude !== undefined && longitude !== '') complaint.longitude = parseFloat(longitude);
     if (address) complaint.address = address;
-    if (newImagePath) complaint.image = newImagePath;
+    if (newImagePath) {
+      if (complaint.image && complaint.image !== newImagePath) {
+        await deleteUploadedImage(complaint.image, complaint.imagePublicId);
+      }
+      complaint.image = newImagePath;
+      complaint.imagePublicId = newImagePublicId;
+    }
 
     return res.json(complaint);
   } catch (error) {
@@ -507,16 +572,13 @@ exports.deleteComplaint = async (req, res) => {
       return res.status(403).json({ message: 'You can only delete a complaint you created' });
     }
 
-    // Delete associated local images if they exist
-    const imagesToDelete = [complaint.image, complaint.completionImage];
-    imagesToDelete.forEach(img => {
-      if (img && typeof img === 'string' && img.startsWith('/uploads/')) {
-        const imagePath = path.join(__dirname, '..', img);
-        fs.unlink(imagePath, (err) => {
-          if (err && err.code !== 'ENOENT') console.error('Error deleting image file:', err);
-        });
-      }
-    });
+    // Safely delete associated images from Cloudinary or local disk
+    if (complaint.image) {
+      await deleteUploadedImage(complaint.image, complaint.imagePublicId);
+    }
+    if (complaint.completionImage) {
+      await deleteUploadedImage(complaint.completionImage, complaint.completionImagePublicId);
+    }
 
     if (isDbConnected && mongoose.Types.ObjectId.isValid(id)) {
       await Complaint.findByIdAndDelete(id);

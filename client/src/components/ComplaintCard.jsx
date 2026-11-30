@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, ThumbsUp, Calendar, UserCheck, ArrowRight } from 'lucide-react';
 import CategoryIcon, { CATEGORY_COLORS } from './CategoryIcon';
+import { getImageUrl } from '../utils/imageUrl';
 
 export default function ComplaintCard({ complaint, onSupport = null }) {
+  const [imgError, setImgError] = useState(false);
   const {
     _id,
     title,
@@ -36,10 +38,11 @@ export default function ComplaintCard({ complaint, onSupport = null }) {
     <div className="bg-white rounded-xl border border-slate-200 shadow-xs hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col overflow-hidden group">
       {/* Card Image */}
       <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden border-b border-slate-100">
-        {image ? (
+        {image && !imgError ? (
           <img
-            src={image}
+            src={getImageUrl(image)}
             alt={title}
+            onError={() => setImgError(true)}
             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
           />
         ) : (

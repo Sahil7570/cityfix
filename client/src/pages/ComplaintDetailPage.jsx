@@ -23,6 +23,7 @@ import {
   Check
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getImageUrl } from '../utils/imageUrl';
 
 export default function ComplaintDetailPage() {
   const { id } = useParams();
@@ -32,6 +33,8 @@ export default function ComplaintDetailPage() {
   const [complaint, setComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [mainImgError, setMainImgError] = useState(false);
+  const [compImgError, setCompImgError] = useState(false);
 
   // Edit Modal State
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -359,11 +362,16 @@ export default function ComplaintDetailPage() {
                   <span>Reported Defect Photo</span>
                 </h3>
               </div>
-              {image ? (
-                <img src={image} alt="Reported Issue" className="w-full h-52 object-cover rounded-lg border border-slate-100" />
+              {image && !mainImgError ? (
+                <img
+                  src={getImageUrl(image)}
+                  alt="Reported Issue"
+                  onError={() => setMainImgError(true)}
+                  className="w-full h-52 object-cover rounded-lg border border-slate-100"
+                />
               ) : (
                 <div className="w-full h-52 bg-slate-50 rounded-lg flex items-center justify-center text-slate-400 text-xs font-medium border border-slate-100">
-                  No initial photo uploaded
+                  {mainImgError ? 'Image unavailable (file removed or expired)' : 'No initial photo uploaded'}
                 </div>
               )}
             </div>
@@ -380,12 +388,17 @@ export default function ComplaintDetailPage() {
                   </span>
                 )}
               </div>
-              {completionImage ? (
-                <img src={completionImage} alt="Completion Proof" className="w-full h-52 object-cover rounded-lg border border-slate-100" />
+              {completionImage && !compImgError ? (
+                <img
+                  src={getImageUrl(completionImage)}
+                  alt="Completion Proof"
+                  onError={() => setCompImgError(true)}
+                  className="w-full h-52 object-cover rounded-lg border border-slate-100"
+                />
               ) : (
                 <div className="w-full h-52 bg-slate-50 rounded-lg flex flex-col items-center justify-center text-slate-400 text-xs font-medium text-center p-4 border border-slate-100 gap-1">
                   <Clock className="w-5 h-5 text-slate-300" />
-                  <span>Pending repair completion photo from assigned worker crew</span>
+                  <span>{compImgError ? 'Completion image unavailable' : 'Pending repair completion photo from assigned worker crew'}</span>
                 </div>
               )}
             </div>
@@ -534,7 +547,7 @@ export default function ComplaintDetailPage() {
                   />
                   {editImagePreview ? (
                     <div>
-                      <img src={editImagePreview} alt="Preview" className="w-full h-36 object-cover rounded-md" />
+                      <img src={getImageUrl(editImagePreview)} alt="Preview" className="w-full h-36 object-cover rounded-md" />
                       <p className="text-xs text-sky-700 font-medium mt-1.5">Click to replace image</p>
                     </div>
                   ) : (
