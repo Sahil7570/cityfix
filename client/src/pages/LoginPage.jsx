@@ -139,7 +139,7 @@ export default function LoginPage() {
         </form>
 
         {/* 1-Click Instant Demo Login button */}
-        <div className="pt-2 border-t border-slate-100 space-y-2">
+        <div className="pt-2 border-t border-slate-100">
           <button
             type="button"
             disabled={submitting}
@@ -149,9 +149,6 @@ export default function LoginPage() {
             <ShieldCheck className="w-4 h-4 text-sky-400" />
             <span>Instant Demo Access (Municipal Officer)</span>
           </button>
-          <p className="text-[11px] text-center text-slate-400">
-            For live testing and interviews, click for 1-click access or enter your credentials above.
-          </p>
         </div>
 
         <p className="text-center text-xs text-slate-500 pt-1">
