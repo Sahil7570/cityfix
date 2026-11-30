@@ -7,12 +7,17 @@ const { Readable } = require('stream');
  * Check if Cloudinary credentials are fully configured in the environment
  */
 const isCloudinaryConfigured = () => {
-  return Boolean(
-    (process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET) ||
-      process.env.CLOUDINARY_URL
-  );
+  const name = (process.env.CLOUDINARY_CLOUD_NAME || '').trim();
+  const key = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const secret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+  const url = (process.env.CLOUDINARY_URL || '').trim();
+
+  if (url && !url.includes('your_')) return true;
+
+  if (!name || !key || !secret) return false;
+  if (name.includes('your_') || key.includes('your_') || secret.includes('your_')) return false;
+
+  return true;
 };
 
 // Initialize Cloudinary
@@ -105,27 +110,53 @@ const processUploadedFile = async (file, folder = 'cityfix/complaints') => {
     return { url: '', publicId: '' };
   }
 
-  // Primary: Upload to Cloudinary for permanent storage
+  // 1. Primary: Upload to Cloudinary for permanent storage
   if (isCloudinaryConfigured()) {
-    return await uploadToCloudinary(file.buffer, { folder });
+    try {
+      const result = await uploadToCloudinary(file.buffer, { folder });
+      if (result && result.url) {
+        return result;
+      }
+    } catch (cloudErr) {
+      console.warn(
+        `[Storage Warning] Cloudinary upload failed (${cloudErr.message || cloudErr}). Falling back to local storage so user submission succeeds.`
+      );
+    }
   }
 
-  // Fallback: Local disk storage (for offline local development)
-  const uploadsDir = path.join(__dirname, '../uploads');
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
+  // 2. Secondary: Local disk storage fallback
+  try {
+    const uploadsDir = path.join(__dirname, '../uploads');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const ext = path.extname(file.originalname) || '.jpg';
+    const filename = 'img-' + uniqueSuffix + ext;
+    const filePath = path.join(uploadsDir, filename);
+
+    fs.writeFileSync(filePath, file.buffer);
+    return {
+      url: `/uploads/${filename}`,
+      publicId: ''
+    };
+  } catch (fsErr) {
+    console.warn('[Storage Warning] Local disk write failed, falling back to data URL:', fsErr.message);
+
+    // 3. Ultimate Fallback: Inline Base64 data URL so the uploaded defect image is never lost
+    try {
+      const mime = file.mimetype || 'image/jpeg';
+      const base64 = file.buffer.toString('base64');
+      return {
+        url: `data:${mime};base64,${base64}`,
+        publicId: ''
+      };
+    } catch (b64Err) {
+      console.error('[Storage Error] All image storage options failed:', b64Err.message);
+      return { url: '', publicId: '' };
+    }
   }
-
-  const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-  const ext = path.extname(file.originalname) || '.jpg';
-  const filename = 'img-' + uniqueSuffix + ext;
-  const filePath = path.join(uploadsDir, filename);
-
-  fs.writeFileSync(filePath, file.buffer);
-  return {
-    url: `/uploads/${filename}`,
-    publicId: ''
-  };
 };
 
 /**

@@ -95,11 +95,11 @@ exports.createComplaint = async (req, res) => {
     if (req.file) {
       try {
         const uploadResult = await processUploadedFile(req.file, 'cityfix/complaints');
-        imagePath = uploadResult.url;
-        imagePublicId = uploadResult.publicId;
+        imagePath = uploadResult.url || imagePath;
+        imagePublicId = uploadResult.publicId || '';
       } catch (uploadErr) {
-        console.error('Image upload failed:', uploadErr);
-        return res.status(500).json({ message: 'Failed to upload image. Please try again.' });
+        console.warn('Image upload warning (non-fatal):', uploadErr.message);
+        imagePath = imagePath || '';
       }
     }
 
@@ -341,11 +341,10 @@ exports.updateWorkerProgress = async (req, res) => {
     if (req.file) {
       try {
         const uploadResult = await processUploadedFile(req.file, 'cityfix/completions');
-        completionImagePath = uploadResult.url;
-        completionImagePublicId = uploadResult.publicId;
+        completionImagePath = uploadResult.url || '';
+        completionImagePublicId = uploadResult.publicId || '';
       } catch (uploadErr) {
-        console.error('Completion image upload failed:', uploadErr);
-        return res.status(500).json({ message: 'Failed to upload repair completion proof image.' });
+        console.warn('Completion image upload warning (non-fatal):', uploadErr.message);
       }
     }
 
@@ -481,11 +480,10 @@ exports.updateComplaint = async (req, res) => {
     if (req.file) {
       try {
         const uploadResult = await processUploadedFile(req.file, 'cityfix/complaints');
-        newImagePath = uploadResult.url;
-        newImagePublicId = uploadResult.publicId;
+        newImagePath = uploadResult.url || null;
+        newImagePublicId = uploadResult.publicId || '';
       } catch (uploadErr) {
-        console.error('New image upload failed:', uploadErr);
-        return res.status(500).json({ message: 'Failed to upload new image.' });
+        console.warn('New image upload warning (non-fatal):', uploadErr.message);
       }
     }
 
